@@ -73,12 +73,12 @@ export function sessionLauncher(ctx: Context, board: BoardStore) {
 export type SessionLauncher = ReturnType<typeof sessionLauncher>
 
 export function sessionStarter(ctx: Context, board: BoardStore, launch = sessionLauncher(ctx, board)) {
-  return async (session: MountedSession, task: Task) => {
+  return async (session: MountedSession, task: Task, selectedModel?: SessionModel) => {
     try {
       const source = ctx.servers.get(session.server.id)
       if (!source?.connected) throw new Error("The launching session's server is disconnected.")
       const origin = await sessionOrigin(source.client.session, session.id)
-      await launch({ server: session.server.id, ...origin }, task)
+      await launch({ server: session.server.id, ...origin, model: selectedModel ?? origin.model }, task)
     } catch (error) {
       ctx.toast.show({ title: "Could not start session", description: error instanceof Error ? error.message : String(error), variant: "error" })
     }

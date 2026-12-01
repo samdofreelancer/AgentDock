@@ -14,7 +14,7 @@ import { animateCardMoves } from "./card-motion"
 import { version } from "../../package.json"
 import { bindCardMenu, cardMenuPosition } from "./card-menu"
 
-export function Kanban(props: { session: MountedSession; board: BoardStore; start(task: Task): Promise<void>; createTask(status?: Status): void; openSettings(): void }) {
+export function Kanban(props: { session: MountedSession; board: BoardStore; start(task: Task, model?: import("../session-model").SessionModel): Promise<void>; createTask(status?: Status): void; openSettings(): void }) {
   const ctx = usePlugin()
   const ui = ctx.ui
   const board = () => props.board
@@ -291,7 +291,7 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
           width={view().value?.mode === "split" ? view().value?.splitWidth ?? 380 : view().value?.overlayWidth ?? 460}
           saveWidth={(width) => view().update((draft) => { if (draft.mode === "split") draft.splitWidth = width; else draft.overlayWidth = width })}>
         <Show when={editing()} keyed fallback={<Show when={selectedTask()}>{(task) => <TaskDetail task={task()} session={props.session} columns={columns()}
-          close={closeDetail} edit={() => edit(task())} remove={() => { void remove(task()) }} move={(status) => move(task().id, status)} start={() => props.start(task())}
+          close={closeDetail} edit={() => edit(task())} remove={() => { void remove(task()) }} move={(status) => move(task().id, status)} start={(model) => props.start(task(), model)}
           update={(fields) => board().update((draft) => { const current = draft.cards.find((card) => card.id === task().id); if (current) Object.assign(current, fields, { updatedAt: Date.now() }) })} />
         }</Show>}>{(state) => <section class="sc-task-detail" aria-label={state.existing ? "Edit task" : "New task"} onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); setEditor(undefined) } }}>
           <header class="sc-detail-toolbar"><span>{state.existing ? "Edit task" : "New task"}</span><ui.IconButton icon="close" label="Close task editor" variant="ghost" onClick={closeDetail} /></header>

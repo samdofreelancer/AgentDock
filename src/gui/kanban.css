@@ -115,6 +115,15 @@
 .sc-root .sc-linked-session-title { display: block; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-root .sc-description-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .sc-root .sc-markdown-preview { min-height: 110px; max-height: 220px; overflow: auto; padding: 8px; border: 1px solid var(--v2-border-border-muted); border-radius: 6px; }
+.sc-root .sc-model-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--v2-border-border-base); border-radius: 6px; background: var(--v2-background-bg-base); color: var(--v2-text-text-base); font: inherit; text-align: left; cursor: pointer; }
+.sc-root .sc-model-picker-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.sc-root .sc-model-picker-search { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--v2-border-border-base); border-radius: 6px; outline: none; background: var(--v2-background-bg-base); color: var(--v2-text-text-base); font: inherit; }
+.sc-root .sc-model-picker-search:focus { border-color: var(--v2-border-border-focus); }
+.sc-root .sc-model-picker-list { display: flex; flex-direction: column; max-height: min(240px, 35vh); min-height: 0; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--v2-border-border-base); border-radius: 6px; background: var(--v2-background-bg-layer-01); }
+.sc-root .sc-model-picker-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; width: 100%; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; color: var(--v2-text-text-base); font: inherit; text-align: left; cursor: pointer; }
+.sc-root .sc-model-picker-list button:hover, .sc-root .sc-model-picker-list button[aria-selected="true"] { background: var(--v2-overlay-simple-overlay-hover); }
+.sc-root .sc-model-picker-list button:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: -2px; }
+.sc-root .sc-model-picker-empty { padding: 12px 10px; color: var(--v2-text-text-faint); text-align: center; }
 @container (max-width: 700px) {
   .sc-root .sc-board-workspace[data-mode="split"] .sc-detail-shell { position: absolute; inset: 0; z-index: 2; }
 }
