@@ -26,7 +26,7 @@ export const CardSchema = Schema.Struct({
 })
 export const ColumnSchema = Schema.Struct({ id: Schema.String, title: Schema.String, color: Schema.String })
 export type Column = typeof ColumnSchema.Type
-export const BoardSchema = Schema.Struct({ cards: Schema.Array(CardSchema), columns: Schema.Array(ColumnSchema) })
+export const BoardSchema = Schema.Struct({ name: Schema.optional(Schema.String), cards: Schema.Array(CardSchema), columns: Schema.Array(ColumnSchema) })
 export type Task = typeof CardSchema.Type
 export type Status = Task["status"]
 export function taskSessions(task: Pick<Task, "session" | "sessions">): string[] {
@@ -50,7 +50,7 @@ export function taskIsRunning(task: Pick<Task, "session" | "sessions" | "links" 
   return connected && taskLinks(task, fallbackServer).some((link) => status(link.id, link.server) === "running")
 }
 export function initialBoard(): typeof BoardSchema.Type {
-  return { cards: [], columns: columns.map((column) => ({ ...column })) }
+  return { name: "Board", cards: [], columns: columns.map((column) => ({ ...column })) }
 }
 
 /** Merge the two legacy intake columns without losing tasks or their relative order. */

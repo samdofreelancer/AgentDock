@@ -121,6 +121,14 @@ test("dynamic boards load tasks without timestamps and view preferences round-tr
   assert.deepEqual(Schema.decodeUnknownSync(BoardViewSchema)(preferences), preferences)
 })
 
+test("board name is persisted and legacy boards without a name remain readable", () => {
+  const board = { ...initialBoard(), name: "AgentDock Engineering", cards: [card] }
+  assert.deepEqual(Schema.decodeUnknownSync(BoardSchema)(board), board)
+  const legacy = { cards: [], columns: initialBoard().columns }
+  assert.equal(Schema.decodeUnknownSync(BoardSchema)(legacy).name, undefined)
+  assert.equal(initialBoard().name, "Board")
+})
+
 test("tasks with unnamed projects and explicit undefined optional fields survive save and reload", () => {
   const tasks = [
     { ...card, project: { server: "sidecar", directory: "/project", name: undefined }, sessions: [], updatedAt: undefined },

@@ -19,7 +19,7 @@ export async function openBoardBesideSession(ctx: Context, serverID: string, ses
   ctx.toast.show({
     title: "Session opened without Board",
     description: "Open the Board from the session panel menu. OpenCode did not publish the new session tab in time.",
-    variant: "warning",
+    variant: "default",
   })
   return false
 }

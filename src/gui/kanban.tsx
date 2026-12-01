@@ -198,6 +198,15 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
       }} /></div>
     </ui.Dialog>)
   }
+  const renameBoard = () => {
+    const target = board()
+    ctx.dialogs.open((dialog) => <ui.Dialog title="Rename board">
+      <div class="sc-root sc-inset sc-kanban-ui"><BoardNameEditor name={target.value?.name ?? "Board"} cancel={dialog.close} save={(name) => {
+        target.update((draft) => { draft.name = name })
+        dialog.close()
+      }} /></div>
+    </ui.Dialog>)
+  }
   return <div ref={root} class="sc-root sc-kanban sc-kanban-ui">
     <Show when={detailOpen() && (view().value?.mode ?? "overlay") === "overlay"}>
       <button type="button" class="sc-detail-backdrop" tabIndex={-1} aria-label="Close task details"
@@ -206,7 +215,8 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
     </Show>
     <header class="sc-board-header">
       <div class="sc-board-heading">
-        <h2>Board</h2>
+        <h2>{board().value?.name?.trim() || "Board"}</h2>
+        <ui.Tooltip value="Rename board"><ui.IconButton icon="edit" label="Rename board" variant="ghost" size="small" onClick={renameBoard} disabled={!board().ready()} /></ui.Tooltip>
         <ui.Tooltip value="Board settings"><ui.IconButton icon="settings-gear" label="Board settings" variant="ghost" size="small" onClick={props.openSettings} /></ui.Tooltip>
       </div>
       <div class="sc-board-filter"><ui.TextInput class="sc-kanban-input" label="Filter tasks" type="search" placeholder="Search tasks…" value={filter()} onInput={setFilter} disabled={!!dragging()} /></div>
@@ -405,6 +415,16 @@ function ColumnEditor(props: { existing?: Column; cancel(): void; save(fields: P
     <div class="sc-editor-field"><span>Name</span><ui.TextInput class="sc-kanban-input" label="Column name" value={title()} onInput={setTitle} autofocus placeholder="e.g. Blocked" /></div>
     <div class="sc-editor-field"><span>Color</span><div class="sc-column-colors" role="group" aria-label="Column color"><For each={columnColors}>{(item) => <ui.Tooltip value={item.name}><button type="button" aria-label={item.name} aria-pressed={color() === item.value} style={{ background: item.value }} onClick={() => setColor(item.value)} /></ui.Tooltip>}</For></div></div>
     <div class="sc-editor-actions"><ui.Button onClick={props.cancel}>Cancel</ui.Button><ui.Button type="submit" variant="contrast" disabled={!title().trim()}>Save column</ui.Button></div>
+  </form>
+}
+
+function BoardNameEditor(props: { name: string; cancel(): void; save(name: string): void }) {
+  const ui = usePlugin().ui
+  const [name, setName] = createSignal(props.name)
+  const submit = (event: SubmitEvent) => { event.preventDefault(); const value = name().trim(); if (value) props.save(value) }
+  return <form class="sc-task-editor" onSubmit={submit}>
+    <div class="sc-editor-field"><span>Board name</span><ui.TextInput class="sc-kanban-input" label="Board name" value={name()} onInput={setName} autofocus placeholder="e.g. Product Development" /></div>
+    <div class="sc-editor-actions"><ui.Button onClick={props.cancel}>Cancel</ui.Button><ui.Button type="submit" variant="contrast" disabled={!name().trim() || name().trim() === props.name}>Save name</ui.Button></div>
   </form>
 }
 
