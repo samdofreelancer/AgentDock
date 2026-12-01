@@ -4,6 +4,8 @@ import { bridgeQueue } from "./bridge-queue.ts"
 import { toolSchemas } from "./board-tools.ts"
 import { sessionOrigin } from "./session-model.ts"
 import { toolSettings } from "./tool-settings.ts"
+import { fetchGitHubPR } from "./github-api.ts"
+import { toBoardRequestEvent } from "./request-events.ts"
 import { createServer } from "node:http"
 import { randomBytes } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -61,6 +63,7 @@ async function startControlApi() {
         const payload = JSON.parse(body) as { operation?: string; input?: Record<string, unknown> }
         const operation = payload.operation
         if (!operation || !Object.hasOwn(toolSchemas, operation)) throw new Error("Unsupported operation")
+        if (operation === "request_event") throw new Error("Host request events are internal and cannot be invoked through the Control API")
         if (!["list", "get"].includes(operation) && process.env.AGENTDOCK_CONTROL_ALLOW_WRITES !== "true") {
           res.writeHead(403).end(JSON.stringify({ error: "Writes are disabled. Set AGENTDOCK_CONTROL_ALLOW_WRITES=true to enable mutations." }))
           return
@@ -109,10 +112,31 @@ export default Plugin.define({
         queue.complete(clientID, id, result, error)
         return null
       },
+      github: async (input) => {
+        const value = input as { owner: string; repo: string; number: number }
+        return fetchGitHubPR(value.owner, value.repo, value.number)
+      },
     })
+    let eventsActive = true
+    let eventIterator: AsyncIterator<any> | undefined
+    const forwardEvents = async () => {
+      const iterator = ctx.event.subscribe({ types: ["permission.asked", "permission.replied", "form.created", "form.replied", "form.cancelled"] })[Symbol.asyncIterator]()
+      eventIterator = iterator
+      while (eventsActive) {
+        const next = await iterator.next()
+        if (next.done || !eventsActive) break
+        const event = next.value as any
+        const request = toBoardRequestEvent(event)
+        if (!request) continue
+        try { await queue.request(request, new AbortController().signal, { timeout: 5_000 }) }
+        catch (error) { console.warn("AgentDock could not synchronize a human request event", { type: event.type, error: String(error) }) }
+      }
+    }
+    void forwardEvents().catch((error) => console.warn("AgentDock host event subscription stopped", error))
     await ctx.tool.transform((editor) => {
       if (!settings.enabled) return
       for (const [operation, definition] of Object.entries(toolSchemas)) {
+        if (operation === "request_event") continue
         editor.add({
           name: `board_${operation}`,
           description: `${definition.description} Requires OpenCode Desktop open and connected.`,
@@ -132,6 +156,7 @@ export default Plugin.define({
         })
       }
     })
-    return settings.subscribe(() => ctx.tool.reload())
+    const unsubscribeSettings = settings.subscribe(() => ctx.tool.reload())
+    return () => { eventsActive = false; void eventIterator?.return?.(); unsubscribeSettings() }
   },
 })

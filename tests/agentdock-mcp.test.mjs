@@ -44,7 +44,8 @@ test("AgentDock MCP exposes tools and forwards calls through the authenticated C
     const { tools } = await client.listTools()
     assert.deepEqual(tools.map((tool) => tool.name), [
       "agentdock_list_tasks", "agentdock_get_task", "agentdock_create_task", "agentdock_update_task",
-      "agentdock_move_task", "agentdock_link_session", "agentdock_start_task", "agentdock_wait_task", "agentdock_remove_task",
+      "agentdock_move_task", "agentdock_link_session", "agentdock_start_task", "agentdock_request_add", "agentdock_request_resolve",
+      "agentdock_link_pr", "agentdock_unlink_pr", "agentdock_reopen_task", "agentdock_wait_task", "agentdock_remove_task",
     ])
     const result = await client.callTool({ name: "agentdock_list_tasks", arguments: { query: "fixture" } })
     assert.equal(result.isError, undefined)

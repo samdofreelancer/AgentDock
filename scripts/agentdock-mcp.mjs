@@ -66,6 +66,26 @@ register("agentdock_start_task", "Start an OpenCode session for a task, link it,
   task_id: z.string().min(1), open: z.boolean().optional(),
 }, "start_session", { destructiveHint: false, openWorldHint: false })
 
+register("agentdock_request_add", "Explicitly record a Permission or Decision request for a session linked to a task. Never infer requests from ordinary text.", {
+  task_id: z.string().min(1), session_id: z.string().min(1), request_id: z.string().optional(), request_type: z.enum(["permission", "decision"]), title: z.string().min(1), context: z.string().optional(),
+}, "request_add", { destructiveHint: false, openWorldHint: false })
+
+register("agentdock_request_resolve", "Resolve one pending human request. The task returns to In progress after all linked-session requests are resolved.", {
+  task_id: z.string().min(1), request_id: z.string().min(1),
+}, "request_resolve", { destructiveHint: false, openWorldHint: false })
+
+register("agentdock_link_pr", "Link one primary GitHub pull request to a task using its HTTPS URL. GitHub credentials are not stored in task data.", {
+  task_id: z.string().min(1), url: z.string().url(),
+}, "link_pr", { destructiveHint: false, openWorldHint: false })
+
+register("agentdock_unlink_pr", "Remove the primary GitHub PR association while retaining task history and linked sessions.", {
+  task_id: z.string().min(1),
+}, "unlink_pr", { destructiveHint: false, openWorldHint: false })
+
+register("agentdock_reopen_task", "Reopen a Done task into Open while retaining description, session links and GitHub PR.", {
+  task_id: z.string().min(1),
+}, "reopen", { destructiveHint: false, openWorldHint: false })
+
 register("agentdock_wait_task", "Wait for linked task sessions to finish their current work and return their latest outcomes. Can target one linked session; does not move the task.", {
   task_id: z.string().min(1), session_id: z.string().min(1).optional(), server: z.string().min(1).optional(),
   timeout_seconds: z.number().int().min(1).max(3600).optional(),

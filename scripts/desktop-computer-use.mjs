@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 
 const requireBoard = process.argv.includes("--require-board")
+const requireWorkflow = process.argv.includes("--require-workflow")
 const appData = process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming")
 const pluginRoot = path.join(appData, "Code", "agent-host", "computer-use-plugin")
 const timeoutMs = Number(process.env.COMPUTER_USE_TIMEOUT_MS ?? 20_000)
@@ -180,8 +181,12 @@ try {
     app: opencode.app,
     window: opencode.window,
     mode: "full",
-    max_depth: 30,
-    max_children: 300,
+    // The Board is mounted inside OpenCode's review-panel subtree, which is
+    // repeated in the accessibility tree. A small child budget can truncate
+    // the final workflow columns (Waiting Merge / Done) and create a false
+    // negative even though they are rendered.
+    max_depth: 40,
+    max_children: 1000,
     request_budget_ms: timeoutMs,
   })
   const state = textContent(stateResult)
@@ -191,13 +196,19 @@ try {
   console.log(title)
   console.log(`Accessibility tree: ${state.length.toLocaleString()} characters`)
 
-  if (requireBoard) {
+  if (requireBoard || requireWorkflow) {
     assert.match(state, /\bBoard\b/i, "AgentDock Board is not visible in the OpenCode window")
     assert.match(state, /New task/i, "AgentDock Board toolbar was not found (New task)")
     assert.match(state, /New column/i, "AgentDock Board toolbar was not found (New column)")
+    assert.match(state, /AXButton[^\n]*Action Required/i, "Action Required inbox button was not found")
     console.log("AgentDock Board smoke assertions passed.")
   } else {
     console.log("Desktop accessibility smoke check passed. Use --require-board to assert AgentDock Board visibility.")
+  }
+  if (requireWorkflow) {
+    assert.match(state, /Waiting Merge/i, "Waiting Merge workflow column was not found")
+    assert.doesNotMatch(state, /Drag Action Required column/i, "Action Required must be a blocker overlay, not a progress column")
+    console.log("AgentDock workflow column smoke assertions passed.")
   }
 } finally {
   client.close()

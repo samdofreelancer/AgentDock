@@ -30,12 +30,29 @@
 ### Card information hierarchy
 
 - **Decision**: Adopt the user-selected high-information card layout (visual
-  option B), showing task/session/PR status separately, pending request
-  summaries, and latest activity.
+  option B), showing task/session/PR status separately, pending-request
+  blocker badges and inbox access, and latest activity.
 - **Rationale**: The user chose information-at-a-glance over compact cards
   with detail-only status.
 - **Alternative considered**: Compact cards with lifecycle state only in task
   details; rejected because it requires repeated drill-down.
+
+### Action Required inbox
+
+- **Decision**: Keep Action Required out of the progress columns. Provide a
+  board-level inbox with the total pending count, individual requests grouped
+  by task/session, and a per-task badge that opens the inbox focused on that
+  task's requests.
+- **Navigation**: Open task shows task details without changing state or
+  answering. Review in session opens the linked OpenCode session and focuses
+  the pending request when supported; otherwise it opens the session. Neither
+  action answers automatically.
+- **Rationale**: The user identified limited horizontal board space as a
+  concern and selected the inbox-plus-badge approach. Resolution clears the
+  blocker without moving the task from its current progress column.
+- **Alternative considered**: A dedicated Action Required column; rejected
+  because it consumes board width and groups tasks instead of individual
+  actions.
 
 ### Activity timeline
 

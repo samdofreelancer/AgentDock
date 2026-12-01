@@ -4,8 +4,8 @@ metadata:
   target_plan: "specs/002-board-workflow-ux/plan.md"
 
 summary:
-  total_requirements: 16
-  covered_requirements: 16
+  total_requirements: 17
+  covered_requirements: 17
   missing_requirements: 0
   coverage_percentage: 100.0
 
@@ -35,7 +35,7 @@ requirements:
       items: [{ item_id: "2.1", description: "Render PR state" }, { item_id: "4.2", description: "Render PR/sync details" }]
     notes: ""
   - req_id: "REQ-004"
-    req_description: "Show Action Required type/count/context on cards"
+    req_description: "Show blocker type/count/context while preserving task progress"
     priority: "P1"
     plan_mapping:
       phase: "Phase-3"
@@ -43,7 +43,7 @@ requirements:
       items: [{ item_id: "3.1", description: "Show pending request summaries and details" }]
     notes: ""
   - req_id: "REQ-005"
-    req_description: "Expose each pending request and linked session in details"
+    req_description: "Expose each pending request and linked session in details and make task reachable"
     priority: "P1"
     plan_mapping:
       phase: "Phase-3"
@@ -138,6 +138,14 @@ requirements:
       phase_name: "Foundational activity model"
       items: [{ item_id: "1.2", description: "Add bounded workflow activity data and helpers" }]
     notes: ""
+  - req_id: "REQ-017"
+    req_description: "Provide Action Required inbox and task/session navigation"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-8"
+      phase_name: "Action Required inbox navigation"
+      items: [{ item_id: "8.1", description: "Open, filter, and navigate individual pending requests" }]
+    notes: "Review in session focuses the pending request when host-supported; otherwise it opens the linked session without answering."
 
 missing_requirements: []
 orphan_plan_items: []

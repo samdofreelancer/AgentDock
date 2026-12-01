@@ -4,11 +4,11 @@ metadata:
   target_tasks: "specs/002-board-workflow-ux/tasks.md"
 
 summary:
-  total_plan_items: 9
-  covered_plan_items: 9
+  total_plan_items: 10
+  covered_plan_items: 10
   missing_plan_items: 0
   coverage_percentage: 100.0
-  total_tasks_generated: 25
+  total_tasks_generated: 28
   orphan_tasks: 0
 
 phases:
@@ -50,16 +50,16 @@ phases:
     phase_name: "User Story 2 - Triage human requests directly from the board"
     items:
       - item_id: "3.1"
-        description: "Show pending request summaries and details"
+        description: "Show blocker badges and pending request details"
         tasks:
           - task_id: "T009"
-            description: "Show type/count/context on Action Required cards."
+            description: "Show request type/count/context as a badge without changing progress."
           - task_id: "T010"
             description: "Show every pending request with linked session in task details."
           - task_id: "T011"
             description: "Style request summaries."
           - task_id: "T012"
-            description: "Test multi-type/multi-session request summaries."
+            description: "Test mixed requests, partial resolution, and preserved task progress."
         notes: ""
   - phase_id: "Phase-4"
     phase_name: "User Story 3 - Understand recent activity and why status changed"
@@ -121,6 +121,19 @@ phases:
           - task_id: "T025"
             description: "Perform narrow/wide Desktop visual check."
         notes: ""
+  - phase_id: "Phase-8"
+    phase_name: "Action Required inbox navigation"
+    items:
+      - item_id: "8.1"
+        description: "Open, filter, and navigate individual pending requests"
+        tasks:
+          - task_id: "T026"
+            description: "Add board and task-badge inbox entry points with grouped requests."
+          - task_id: "T027"
+            description: "Navigate from a selected request to task details or its linked session."
+          - task_id: "T028"
+            description: "Test inbox grouping, filtering, and non-mutating navigation."
+        notes: ""
 
 missing_plan_items: []
 orphan_tasks: []
@@ -159,9 +172,13 @@ upstream_trace:
     tasks: ["T020", "T021", "T022"]
     full_trace: "REQ-012,REQ-013,REQ-014,REQ-015 -> Phase-6.1 -> T020,T021,T022"
   - plan_item: "7.1"
-    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016"]
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016", "REQ-017"]
     tasks: ["T023", "T024", "T025"]
-    full_trace: "REQ-001..REQ-016 -> Phase-7.1 -> T023,T024,T025"
+    full_trace: "REQ-001..REQ-017 -> Phase-7.1 -> T023,T024,T025"
+  - plan_item: "8.1"
+    source_requirements: ["REQ-005", "REQ-017"]
+    tasks: ["T026", "T027", "T028"]
+    full_trace: "REQ-005,REQ-017 -> Phase-8.1 -> T026,T027,T028"
 
 validation:
   passed: true

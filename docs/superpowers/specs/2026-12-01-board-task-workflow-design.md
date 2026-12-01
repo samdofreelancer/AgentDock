@@ -9,11 +9,12 @@ review and merge outcomes.
 
 ## Goals
 
-- Add the `Waiting Merge` and `Action Required` workflow states.
+- Add the `Waiting Merge` workflow state and represent pending human requests
+  as an Action Required blocker indicator, not a board column.
 - Move a task to `In progress` when its board-started session is successfully
   created and linked.
 - Distinguish pending human requests as `Permission` or `Decision`, and return
-  the task to `In progress` when the request is resolved.
+  the task to its existing progress stage when all requests are resolved.
 - Track a linked GitHub pull request: review requested moves a task to
   `In progress`, approval moves it to `Waiting Merge`, and merge moves it to
   `Done`.
@@ -56,27 +57,31 @@ misrepresenting it as current.
 ```text
 Open --start session--> In progress --ready for review / PR opened--> Review
                               |                                       |
-                              v                                       | changes requested
-                       Action Required                                +----> In progress
-                        /           \
-                 Permission       Decision
-                        \           /
-                         response supplied
-                              |
-                              v
-                         In progress
+                              | pending request (inbox + badge)      | changes requested
+                              | progress column is preserved          +----> In progress
+                              |                                       |
+                              +-- resolve request; resume same stage --+
 
 Review --PR approved--> Waiting Merge --PR merged--> Done --reopen--> Open
+```
+
+Pending requests are an overlay on the task's progress stage, not a workflow
+column:
+
+```text
+Any progress stage --explicit request--> same stage + Action Required badge
+same stage + pending request --all requests resolved--> same stage
 ```
 
 - Starting a task session moves `Open` to `In progress` only after session
   creation and task linking succeed. A failed launch leaves the task where it
   was.
-- A task becomes `Action Required` only on an explicit permission/decision
-  request signal associated with one of its linked sessions. Store the request
-  kind and pending prompt/context on the task. If several linked sessions have
-  pending requests, keep the task in `Action Required` until all are resolved.
-  Then return it to `In progress`.
+- A task with an explicit permission/decision request from a linked session
+  keeps its current progress column and gains a pending-request blocker state.
+  Store the request kind and pending prompt/context on the task. If several
+  linked sessions have pending requests, keep the blocker active until all are
+  resolved. Resolution clears the blocker and resumes the task at its existing
+  progress stage; it does not force a move to `In progress`.
 - A task enters `Review` when the user or agent marks it ready for review, or
   when its linked PR is opened and ready for review.
 - A draft PR does not move a task to `Review`; it does so once marked ready for
@@ -95,14 +100,23 @@ Review --PR approved--> Waiting Merge --PR merged--> Done --reopen--> Open
 
 ## Workflow data and UI
 
-- Keep `Action Required` as one board column with a visible type, either
-  `Permission` or `Decision`, on each task. This keeps the board scannable
-  without multiplying columns.
+- **Dedicated column:** easy to notice, but uses scarce horizontal board space
+  and groups tasks rather than individual requests.
+- **Inbox only:** keeps the board narrow and makes each request actionable,
+  but can hide which task is blocked while scanning the board.
+- **Inbox plus card badge (selected):** do not add an `Action Required` board
+  column. Keep the existing progress columns and surface pending requests in a
+  dedicated inbox affordance with a total unresolved-request badge. Show an
+  Action Required badge/count on each affected task card. The inbox lists
+  individual Permission/Decision requests, grouped by task/session; selecting
+  one opens the relevant task/request. This keeps the board compact while
+  preserving blocker visibility on affected tasks.
 - Add an explicit GitHub PR link/reference to the task rather than extracting
   identity from arbitrary Markdown text.
 - Show the linked PR and last successful sync time/state in task details.
-- Show a clear pending-response indicator and request type on Action Required
-  cards. Preserve the request and response context in task history.
+- Show a clear pending-response indicator and unresolved count on affected
+  task cards regardless of their progress column. Preserve request and
+  response context in task history.
 - Keep manual movement available for recovery, subject to the workflow rules
   and GitHub's latest known state.
 
@@ -116,8 +130,8 @@ Review --PR approved--> Waiting Merge --PR merged--> Done --reopen--> Open
   Running state is displayed from linked session status; permission and
   decision requests are not currently represented on the board.
 - Preserve existing cards, custom columns, session links, and task ordering
-  during schema evolution. Existing tasks retain their current state; new
-  workflow columns are added without moving existing tasks.
+  during schema evolution. Existing tasks retain their current state; add only
+  the `Waiting Merge` workflow column, not an `Action Required` column.
 - Start with one primary GitHub PR per task. Multiple-PR aggregation can be
   added later if real workflows require it.
 - The latest review per reviewer determines current review state; an active
@@ -142,8 +156,9 @@ Review --PR approved--> Waiting Merge --PR merged--> Done --reopen--> Open
 
 - Expose a sync error and last-updated time without blocking manual board use.
 - If an OpenCode permission/decision event is unavailable to the plugin, add an
-  explicit agent/UI action to place the task in `Action Required`; do not infer
-  it from text.
+  explicit agent/UI action to record a typed pending request and show it in the
+  inbox; do not infer it from text. The action must not move the task to a
+  separate progress column.
 
 ## References
 

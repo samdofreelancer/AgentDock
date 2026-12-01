@@ -11,12 +11,12 @@ summary:
 
 requirements:
   - req_id: "REQ-001"
-    req_description: "Default workflow columns"
+    req_description: "Five progress columns; Action Required is a blocker overlay"
     priority: "P1"
     plan_mapping:
       phase: "Phase-2"
       phase_name: "Foundational workflow model and migration"
-      items: [{ item_id: "2.1", description: "Extend persisted task and default workflow schemas" }, { item_id: "4.2", description: "Expose Action Required requests in board UI and tools" }]
+      items: [{ item_id: "2.1", description: "Extend persisted task and progress-column schemas" }, { item_id: "4.2", description: "Expose pending requests without a dedicated column" }, { item_id: "8.1", description: "Replace legacy Action Required column with blocker overlay" }]
     notes: ""
   - req_id: "REQ-002"
     req_description: "Start session moves Open task after successful linking"
@@ -27,12 +27,12 @@ requirements:
       items: [{ item_id: "3.1", description: "Move tasks after a successful board-started session" }]
     notes: ""
   - req_id: "REQ-003"
-    req_description: "Explicit human request signals only"
+    req_description: "Explicit human requests create blockers without changing progress"
     priority: "P1"
     plan_mapping:
       phase: "Phase-2/4"
       phase_name: "Foundational model and User Story 2"
-      items: [{ item_id: "2.2", description: "Add pure workflow transition helpers" }, { item_id: "4.1", description: "Record explicit requests and resolutions" }, { item_id: "4.2", description: "Expose Action Required requests" }]
+      items: [{ item_id: "2.2", description: "Add pure workflow transition helpers" }, { item_id: "4.1", description: "Record explicit requests and resolutions" }, { item_id: "4.2", description: "Expose pending requests without a dedicated column" }, { item_id: "8.1", description: "Replace legacy Action Required column with blocker overlay" }]
     notes: ""
   - req_id: "REQ-004"
     req_description: "Typed Permission/Decision request context"
@@ -43,20 +43,20 @@ requirements:
       items: [{ item_id: "2.1", description: "Extend task schema" }, { item_id: "4.1", description: "Record explicit requests" }, { item_id: "4.2", description: "Expose request type/context" }]
     notes: ""
   - req_id: "REQ-005"
-    req_description: "Remain Action Required until all requests resolve"
+    req_description: "Keep blocker active without changing task progress until all requests resolve"
     priority: "P1"
     plan_mapping:
       phase: "Phase-2/4"
       phase_name: "Foundational model and User Story 2"
-      items: [{ item_id: "2.2", description: "Add request aggregation helpers" }, { item_id: "4.1", description: "Record multi-session requests" }, { item_id: "4.2", description: "Show unresolved requests" }]
+      items: [{ item_id: "2.2", description: "Add request aggregation helpers" }, { item_id: "4.1", description: "Record multi-session requests" }, { item_id: "4.2", description: "Show unresolved requests" }, { item_id: "8.1", description: "Preserve task progress while blocked" }]
     notes: ""
   - req_id: "REQ-006"
-    req_description: "Return to In progress after all requests resolve"
+    req_description: "Clear blocker after full resolution while preserving task progress"
     priority: "P1"
     plan_mapping:
       phase: "Phase-2/4"
       phase_name: "Foundational model and User Story 2"
-      items: [{ item_id: "2.2", description: "Add resolution transition helper" }, { item_id: "4.1", description: "Record request resolutions" }]
+      items: [{ item_id: "2.2", description: "Add resolution transition helper" }, { item_id: "4.1", description: "Record request resolutions" }, { item_id: "8.1", description: "Preserve progress during request resolution" }]
     notes: ""
   - req_id: "REQ-007"
     req_description: "Explicit primary PR reference visible in task details"
@@ -131,12 +131,12 @@ requirements:
       items: [{ item_id: "2.2", description: "Add reopen transition helper" }, { item_id: "6.1", description: "Add reopen UI and preserve state" }]
     notes: ""
   - req_id: "REQ-016"
-    req_description: "Preserve existing data and custom columns in schema migration"
+    req_description: "Preserve existing data/custom columns and migrate legacy Action Required tasks"
     priority: "P1"
     plan_mapping:
       phase: "Phase-2"
       phase_name: "Foundational workflow model and migration"
-      items: [{ item_id: "2.1", description: "Extend schemas and migrate without changing existing task state" }]
+      items: [{ item_id: "2.1", description: "Extend schemas and migrate workflow fields" }, { item_id: "8.1", description: "Map legacy Action Required tasks to In progress" }]
     notes: ""
   - req_id: "REQ-017"
     req_description: "Do not persist credentials; use existing authenticated source where available"
@@ -162,4 +162,4 @@ validation:
   passed: true
   errors: []
   warnings:
-    - "GitHub credential/API availability and OpenCode request event support must be verified in Plan 1.1."
+    - "Read-only Desktop reload verification remains pending in T026."

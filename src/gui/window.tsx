@@ -6,10 +6,12 @@ import { globalBoard } from "./kanban-storage"
 import { connectBoardTools } from "./board-bridge"
 import { BoardSettings, boardSettings, boardSettingsPage } from "./settings"
 import { newTaskDialog } from "./new-task-dialog"
+import { startGitHubPRSync } from "./github-pr-sync"
 import css from "./kanban.css?inline"
 
 export const setup: Plugin.Setup = (ctx) => {
   const board = globalBoard(ctx)
+  startGitHubPRSync(ctx, board)
   const settings = boardSettings(ctx)
   const launch = sessionLauncher(ctx, board)
   connectBoardTools(ctx, board, launch, settings)

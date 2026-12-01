@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-board-task-workflow`
 **Created**: 2026-12-01
-**Status**: Draft
+**Status**: Implementation complete; automated and Desktop smoke verification passed
 **Input**: Add a task workflow to the OpenCode Desktop board that follows work from session start through human action, GitHub PR review, merge, and reopen.
 
 ## User Scenarios & Testing
@@ -30,30 +30,31 @@ moves to In progress only after the session is created and linked.
 
 ### User Story 2 - See and resolve a human action request (Priority: P1)
 
-As a developer, I want tasks blocked on an OpenCode permission or decision to
-appear in Action Required with the request type and context, so I can respond
-and unblock the session.
+As a developer, I want explicit OpenCode permission or decision requests
+surfaced in an Action Required inbox and on their task cards, so I can respond
+without losing sight of the task's progress stage.
 
 **Why this priority**: A blocked session needs a visible, actionable state
 rather than appearing to be ordinary work in progress.
 
 **Independent Test**: Raise explicit Permission and Decision requests for
-linked sessions, verify their task state and type, then resolve the requests
-and verify the task returns to In progress.
+linked sessions, verify the inbox items and per-task blocker badge, then
+resolve the requests and verify the task retains its progress stage.
 
 **Acceptance Scenarios**:
 
-1. **Given** an In progress task with a linked session, **When** that session
-   raises an explicit permission request, **Then** the task moves to Action
-   Required and shows the request as Permission with its pending context.
-2. **Given** an In progress task with a linked session, **When** that session
-   raises an explicit decision request, **Then** the task moves to Action
-   Required and shows the request as Decision with its pending context.
+1. **Given** a task with a linked session, **When** that session raises an
+   explicit permission request, **Then** the task stays in its current
+   progress column and gains a Permission blocker with its pending context.
+2. **Given** a task with a linked session, **When** that session raises an
+   explicit decision request, **Then** the task stays in its current progress
+   column and gains a Decision blocker with its pending context.
 3. **Given** a task with one or more pending requests across linked sessions,
-   **When** only some requests are resolved, **Then** it remains in Action
-   Required and continues to show the unresolved requests.
+   **When** only some requests are resolved, **Then** its blocker remains
+   active and only unresolved requests remain actionable in the inbox.
 4. **Given** all pending requests for a task have been answered, **When** the
-   board receives their resolution, **Then** the task returns to In progress.
+   board receives their resolution, **Then** the blocker clears and the task
+   remains in the same progress column it occupied before resolution.
 5. **Given** a session message that merely contains language resembling a
    permission or decision request, **When** no explicit request signal exists,
    **Then** the board does not infer a state change from that text.
@@ -118,7 +119,8 @@ without losing task history or linked sessions/PR.
 ### Edge Cases
 
 - Several linked sessions may each have pending Permission or Decision
-  requests. The task remains Action Required until all are resolved.
+  requests. The task's blocker remains active until all are resolved; its
+  progress column remains independent of that blocker.
 - A new change-request review after approval returns an unmerged task to In
   progress.
 - A task may have no linked PR; GitHub review and merge transitions do not
@@ -130,25 +132,34 @@ without losing task history or linked sessions/PR.
   state must not revert that move.
 - Existing tasks may already use custom columns. Adding workflow columns must
   not move those tasks or delete custom columns.
+- During migration from the earlier workflow, tasks in the built-in Action
+  Required column move to In progress; their request records and history are
+  retained, and unresolved requests remain visible as blockers. The built-in
+  Action Required column is removed. Other task statuses and custom columns
+  remain unchanged.
 
 ## Requirements
 
 ### Functional Requirements
 
-- **REQ-001 (FR-001)**: The default board workflow MUST include Open, In progress, Action
-  Required, Review, Waiting Merge, and Done.
+- **REQ-001 (FR-001)**: The default board workflow MUST include the progress
+  columns Open, In progress, Review, Waiting Merge, and Done. Action Required
+  MUST be represented as a pending-request blocker overlay, not as a board
+  column.
 - **REQ-002 (FR-002)**: The board MUST move an Open task to In progress after a
   board-started session has been successfully created and linked. A failed
   session start MUST leave the task's status unchanged and surface the error.
-- **REQ-003 (FR-003)**: The board MUST represent explicit human requests associated with
-  linked sessions as Action Required. It MUST NOT infer requests from
+- **REQ-003 (FR-003)**: The board MUST represent explicit human requests
+  associated with linked sessions as Action Required blockers without
+  changing the task's progress column. It MUST NOT infer requests from
   arbitrary session text.
 - **REQ-004 (FR-004)**: Each pending Action Required item MUST be typed as Permission or
   Decision and retain enough request context for the user to respond.
-- **REQ-005 (FR-005)**: When multiple linked sessions have pending requests, the task
-  MUST remain Action Required until every pending request is resolved.
-- **REQ-006 (FR-006)**: Once all pending requests are resolved, the board MUST move the
-  task to In progress.
+- **REQ-005 (FR-005)**: When multiple linked sessions have pending requests,
+  the task MUST retain its progress column and remain blocked until every
+  pending request is resolved.
+- **REQ-006 (FR-006)**: Once all pending requests are resolved, the board MUST
+  clear the blocker without changing the task's progress column.
 - **REQ-007 (FR-007)**: A task MUST support one primary GitHub PR reference that can be
   explicitly linked and viewed in task details.
 - **REQ-008 (FR-008)**: The board MUST periodically synchronize the linked PR state
@@ -172,9 +183,11 @@ without losing task history or linked sessions/PR.
 - **REQ-015 (FR-015)**: A user MUST be able to reopen a Done task into Open. Reopening
   MUST retain task history and linked sessions/PR, and routine polling of the
   same merged PR MUST NOT immediately mark it Done again.
-- **REQ-016 (FR-016)**: Schema evolution MUST preserve existing tasks, task metadata,
-  session links, task ordering, and custom columns. Existing tasks MUST retain
-  their current status during migration.
+- **REQ-016 (FR-016)**: Schema evolution MUST preserve existing tasks, task
+  metadata, session links, task ordering, and custom columns. Existing task
+  statuses MUST remain unchanged except tasks in the legacy built-in Action
+  Required column, which MUST migrate to In progress while retaining request
+  records and history; the built-in Action Required column MUST be removed.
 - **REQ-017 (FR-017)**: GitHub credentials MUST NOT be stored in task data. The board
   MUST use an existing authenticated credential source for private PRs where
   available and clearly report when it cannot access a PR.
@@ -198,15 +211,17 @@ without losing task history or linked sessions/PR.
 - **SC-001**: Starting a session from an Open task changes it to In progress
   only after successful creation and linking; failed starts leave it unchanged.
 - **SC-002**: Every explicit permission or decision request is visible as a
-  typed Action Required item, and the task returns to In progress only after
-  all pending requests are resolved.
+  typed Action Required blocker. The task remains in its progress column
+  while requests are pending and retains that column when the last request is
+  resolved.
 - **SC-003**: For a linked PR, ready-for-review, latest-review outcome, and
   merged state produce the corresponding Review, In progress, Waiting Merge,
   and Done transitions as specified.
 - **SC-004**: No failed GitHub refresh or unchanged PR poll silently loses
   known PR state or reverts a manual move/reopen.
-- **SC-005**: Existing board data and custom columns remain available and
-  unchanged in status after upgrading to the new workflow.
+- **SC-005**: Existing board data and custom columns remain available after
+  upgrading. Only legacy Action Required tasks migrate to In progress; their
+  request data remains visible as blocker indicators.
 
 ## Assumptions
 

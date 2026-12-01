@@ -69,11 +69,12 @@ test("server tools round-trip through JSON RPC validation, the built GUI bridge,
   const cleanup = await serverPlugin.setup({
     storage: serverStorage,
     rpc: { async register(contract, implementation) { bridge = rpcTransport(contract, implementation) } },
+    event: { subscribe: () => (async function* () {})() },
     permission: { async assert(input) { permissions.push(input) } },
     session: { async get(input) { sessionReads.push(input); return { location: { directory: "/calling-project" }, model: sourceModel } } },
     tool: { async transform(edit) { transform = edit; edit(editor) }, async reload() { tools.clear(); transform(editor) } },
   })
-  assert.deepEqual([...tools.keys()], ["board_list", "board_get", "board_create", "board_update", "board_move", "board_link_session", "board_start_session", "board_remove", "board_wait"])
+  assert.deepEqual([...tools.keys()], ["board_list", "board_get", "board_create", "board_update", "board_move", "board_link_session", "board_start_session", "board_remove", "board_wait", "board_request_add", "board_request_resolve", "board_link_pr", "board_unlink_pr", "board_reopen"])
   let releaseWait
   let slowWait = false
   const host = windowHost(bridge, {
@@ -168,7 +169,7 @@ test("server tools round-trip through JSON RPC validation, the built GUI bridge,
   settings.update((draft) => { draft.toolsEnabled = true })
   host.timers.shift()()
   await new Promise(setImmediate)
-  assert.equal(tools.size, 9)
+  assert.equal(tools.size, 14)
   assert.equal(savedSettings.get("tools-enabled"), true)
   assert.equal(host.opened.length, 1)
   assert.equal(board.value.cards[0].links.length, 3)
@@ -189,6 +190,7 @@ test("denied write permissions never enqueue a Desktop mutation", async () => {
   await serverPlugin.setup({
     storage: serverStorage,
     rpc: { async register() {} },
+    event: { subscribe: () => (async function* () {})() },
     permission: { async assert() { throw new Error("Denied") } },
     tool: { async transform(edit) { edit({ add(tool) { tools.set(tool.name, tool) } }) } },
   })
@@ -209,7 +211,7 @@ function load(effects = [], runtime = {}) {
     effect,
   }
   runInNewContext(readFileSync(new URL("../dist/gui-experimental.cjs", import.meta.url), "utf8"), {
-    exports, AbortController, crypto: webcrypto, queueMicrotask, setTimeout, clearTimeout,
+    exports, AbortController, crypto: webcrypto, queueMicrotask, setTimeout, clearTimeout, setInterval() { return 0 }, clearInterval() {},
     ...runtime,
     require(name) { assert.ok(name in modules, `Unexpected bundled import: ${name}`); return modules[name] },
   })

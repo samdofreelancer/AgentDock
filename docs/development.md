@@ -45,6 +45,8 @@ The GUI entry point is `src/gui.tsx`; `src/server.ts` registers agent tools, and
 | `board-bridge.ts` | Claims tool requests from connected servers and applies them to the shared store. |
 | `task-detail.tsx` | Task details and session actions. |
 | `start-session.ts` | Creates a session, links it, and sends the task prompt. |
+| `github-pr-sync.ts` | Polls linked GitHub PRs every 60 seconds and applies guarded workflow transitions. |
+| `github-api.ts` | Reads PR/review data through the authenticated GitHub CLI without persisting credentials. |
 | `task-projects.ts` | Resolves project choices from open sessions. |
 | `task-markdown.ts` | Description excerpts and checklist parsing. |
 | `task-markdown-view.tsx` | Interactive checkboxes in rendered Markdown. |
@@ -60,6 +62,20 @@ The board, header shortcut, and session actions share one store opened during pl
 The bridge polls connected servers every 500 ms while storage is ready. The first active window handles requests until its heartbeat expires. Requests are claimed once and are not redelivered after cancellation or timeout. No durable task data is stored on the server.
 
 The setup-owned `settings-v1` store holds global GUI preferences, separate from the task store. `settings.tsx` provides the native settings page. Heartbeats mirror `toolsEnabled` to the server, where `tool-settings.ts` persists `tools-enabled` and refreshes each location's tool registry when it changes. Executors also check the flag so previously captured tool snapshots cannot bypass disabling.
+
+### Board task workflow (Spec 001)
+
+The default workflow has five progress columns: **Open → In progress → Review → Waiting Merge → Done**. Action Required is a blocker overlay, not a progress column. Existing custom columns are retained and missing built-in columns are added idempotently. Migration removes the legacy built-in Action Required column and maps its tasks to In progress while retaining their request records/history; other task statuses and custom columns remain unchanged. Only the Start Session path may move Open to In progress.
+
+OpenCode emits structured `permission.asked` / `permission.replied` events and `form.created` / `form.replied` / `form.cancelled` events. AgentDock records permission events as Permission requests and forms as Decision requests, associated with the originating session. It does not classify session text. Pending requests add an Action Required badge/count while preserving the task's progress column; multiple requests keep the blocker active until all are resolved. Host-originated requests provide an Open session to respond action; they resolve only when OpenCode emits the native reply/cancel event. If a request signal is not available to the host, agents can use `agentdock_request_add` and `agentdock_request_resolve` explicitly; these manual fallback requests can be marked resolved from the task detail pane.
+
+The Board toolbar's **Action Required** inbox shows the total unresolved request count and lists each pending Permission/Decision request grouped under its task. Selecting an item opens that task's details and scrolls to the selected request; the response action remains governed by the request source (native OpenCode response for host requests, explicit resolution for manual fallback requests). The inbox updates from the same shared board store as task cards and details.
+
+Each task supports one primary HTTPS GitHub PR URL. The Desktop plugin reads PR and submitted-review data using `gh api`, which reuses the user's GitHub CLI authentication/keyring; public REST API polling is the fallback when CLI access is unavailable. Credentials are never copied into board data. Polling is bounded to one refresh per minute and reads at most 100 submitted reviews per refresh. Install GitHub CLI and run `gh auth login` for private-repository access. The UI retains the last successful snapshot and sync timestamp when a refresh fails, and displays the error.
+
+Lifecycle transitions use the latest submitted review per reviewer. A ready (non-draft) PR moves In progress to Review; a draft alone does not move a task into Review; any latest CHANGES_REQUESTED review moves Review/Waiting Merge back to In progress; an approval with no outstanding latest CHANGES_REQUESTED review moves Review to Waiting Merge; only a merged PR moves a task to Done. A closed, unmerged PR is shown as such and leaves the task in its current state. Unchanged lifecycle fingerprints are no-ops, so manual movement and Reopen are not undone by routine polling. Reopening a Done task retains its description, request history, session links, and PR association.
+
+The standalone MCP server exposes `agentdock_link_pr`, `agentdock_unlink_pr`, `agentdock_reopen_task`, `agentdock_request_add`, and `agentdock_request_resolve` in addition to the existing task tools. `request_add` requires a session already linked to the task. Host-generated request events use the internal bridge operation and are not exposed as an agent tool.
 
 ### AgentDock Control MCP
 
@@ -104,7 +120,7 @@ OpenCode Desktop is an Electron app and AgentDock is rendered inside its GUI plu
 1. Ensure VS Code's Computer Use extension is installed and its Agent Host package exists under `%APPDATA%\Code\agent-host\computer-use-plugin`.
 2. Keep OpenCode Desktop running and open the AgentDock Board tab.
 3. From the AgentDock directory, run `npm run desktop:inspect` for a connectivity/window/accessibility check.
-4. Run `npm run desktop:test` to assert that the Board, New task, and New column controls are visible.
+4. Run `npm run desktop:test` to assert that the Board, New task, New column, the Action Required inbox entry point, and Waiting Merge are visible, and that Action Required is not a progress column.
 
 The test discovers the newest installed `computer-use-mcp.exe` automatically. Set `OPENCODE_COMPUTER_USE_MCP` to override its path, or `COMPUTER_USE_TIMEOUT_MS` to change the per-request timeout. It never closes, launches, or foregrounds the user's OpenCode window. The current test is a read-only smoke check; add interactions only with explicit test fixtures and cleanup so user data is not changed.
 

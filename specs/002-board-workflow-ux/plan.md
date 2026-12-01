@@ -6,7 +6,7 @@
 
 Improve the OpenCode Board's at-a-glance usability using the selected
 high-information card layout. Show task, linked-session, and GitHub PR state
-separately; surface Action Required summaries and latest activity; provide a
+separately; surface Action Required inbox items, task badges, and latest activity; provide a
 20-event task timeline; and accurately report session-start outcomes. This
 feature depends on workflow data and transitions from [Spec 001](../001-board-task-workflow/spec.md)
 and must not duplicate or change its rules.
@@ -94,10 +94,12 @@ No matching `skills/guidelines/` directory was found. Follow existing
 - **Requirements**: REQ-004, REQ-005
 - **Design inputs**: `src/gui/kanban.tsx`, `src/gui/task-detail.tsx`,
   `src/gui/kanban.css`, Spec 001 request schema.
-- **Description**: Show request type, unresolved count, and concise context
-  excerpt on Action Required cards. In task details, show every pending
-  request with linked session identity and enough context to act. Do not change
-  request creation, resolution, or task-transition logic.
+- **Description**: Keep affected tasks in their current progress columns and
+  show an Action Required badge, unresolved count, and concise context excerpt
+  on their cards. In task details, show every pending request with linked
+  session identity and enough context to act. Do not create a dedicated
+  Action Required column or change request creation, resolution, or
+  task-transition logic.
 
 ### Phase 4: User Story 3 - Understand recent activity and why status changed (Priority: P1)
 
@@ -143,14 +145,30 @@ No matching `skills/guidelines/` directory was found. Follow existing
 ### Phase 7: Verification and documentation
 
 #### Step 7.1: Validate UX, persistence compatibility, and existing board behavior
-- **Requirements**: REQ-001 through REQ-016
+- **Requirements**: REQ-001 through REQ-017
 - **Design inputs**: All preceding steps, `docs/development.md`,
   `tests/kanban.test.mjs`, `tests/kanban-storage.test.mjs`.
 - **Description**: Test card-state derivation, accessible text, event attribution
   and retention cap, session-start outcome cases, schema round-trip, and
-  existing board interactions. Run `bun run check`; manually inspect the
-  selected UI in OpenCode Desktop at narrow/wide widths without mutating
-  unrelated user board data. Document the UX behavior and test steps.
+  existing board interactions and both inbox entry/navigation paths. Run
+  `bun run check`; manually inspect the selected UI in OpenCode Desktop at
+  narrow/wide widths without mutating unrelated user board data. Document the
+  UX behavior and test steps.
+
+### Phase 8: Action Required inbox navigation
+
+#### Step 8.1: Open, filter, and navigate individual pending requests
+- **Requirements**: REQ-005, REQ-017
+- **Design inputs**: Approved UX design; `src/gui/kanban.tsx`,
+  `src/gui/task-detail.tsx`, `src/gui/board-bridge.ts`,
+  `src/gui/kanban-model.ts`, and existing session navigation.
+- **Description**: Add a board-level Action Required affordance showing the
+  total unresolved-request count and an inbox listing individual requests
+  grouped by task/session. Opening from a task badge selects or filters that
+  task's requests. Selecting an item shows its context; Open task opens task
+  details without mutating state, while Review in session opens the linked
+  session and focuses the pending request when supported, otherwise opens the
+  session. Neither action may answer the request.
 
 ## Project Structure
 
@@ -160,10 +178,11 @@ src/gui/
   kanban-storage.ts      # compatible activity persistence
   kanban.tsx             # high-information board cards/latest activity
   task-detail.tsx        # request, PR/sync details, activity timeline
+  board-bridge.ts        # existing session navigation integration
   start-session.ts       # precise startup result propagation
   kanban.css             # responsive accessible rich-card presentation
 tests/
-  kanban.test.mjs         # activity and status summary helpers
+  kanban.test.mjs         # activity, inbox, and status summary helpers
   kanban-storage.test.mjs # old board compatibility
   start-session.test.mjs  # start outcome distinction (new if needed)
 specs/002-board-workflow-ux/
@@ -187,6 +206,8 @@ specs/002-board-workflow-ux/
   5. Start a session and receive accurate success/link/prompt failure feedback.
   6. Operate the board at narrow/wide widths using keyboard and assistive
      labels while preserving filters and task controls.
+  7. Open the inbox from the board and a task badge; navigate to task details
+     or a linked session without changing state or answering a request.
 - **Primary validation stack**: Pure helper and component-model `node:test`
   tests, Effect Schema encode/decode, `bun run check`, Desktop smoke and visual
   check.
@@ -205,7 +226,9 @@ specs/002-board-workflow-ux/
   during Desktop checks.
 - **Acceptance criteria**: Every REQ maps to tests/evidence; `bun run check`
   passes; all 21-event fixtures retain only the newest 20; Desktop check
-  confirms the rich layout at narrow and wide widths.
+  confirms the rich layout at narrow and wide widths and verifies both inbox
+  entry points and non-mutating task/session navigation, including fallback
+  when the host cannot focus a specific request.
 - **Validation review expectations**: Confirm labels distinguish task/session/
   PR/sync state, missing data is not misrepresented, no color-only meaning,
   keyboard users can reach actions, and Spec 001 transition behavior remains
@@ -235,10 +258,10 @@ preventing unbounded growth in the shared board store.
 
 ### Phase 3: User Story 2 - Triage human requests directly from the board (Priority: P1)
 
-- [ ] T009 [US2] [Plan:3.1] Render request type, unresolved count, and concise context excerpt on Action Required cards in `src/gui/kanban.tsx`.
+- [ ] T009 [US2] [Plan:3.1] Render request type, unresolved count, and concise context excerpt as an Action Required badge on affected cards without changing their progress column in `src/gui/kanban.tsx`.
 - [ ] T010 [US2] [Plan:3.1] Show each unresolved request with type, linked session, and context in `src/gui/task-detail.tsx`.
 - [ ] T011 [US2] [Plan:3.1] Style request summaries and pending indicators in `src/gui/kanban.css`.
-- [ ] T012 [US2] [Plan:3.1] Test summaries for mixed request types, multiple sessions, partial resolution, and no pending requests in `tests/kanban.test.mjs`.
+- [ ] T012 [US2] [Plan:3.1] Test summaries for mixed request types, multiple sessions, partial resolution, no pending requests, and unchanged progress columns in `tests/kanban.test.mjs`.
 
 ### Phase 4: User Story 3 - Understand recent activity and why status changed (Priority: P1)
 
@@ -263,7 +286,13 @@ preventing unbounded growth in the shared board store.
 
 - [ ] T023 [Plan:7.1] Run focused tests and `bun run check`; resolve UX regressions introduced by the rich-card presentation.
 - [ ] T024 [P] [Plan:7.1] Update `docs/development.md` with card metadata, activity timeline, session feedback, and Desktop verification instructions.
-- [ ] T025 [Plan:7.1] Inspect the board in OpenCode Desktop at narrow and wide widths using read-only sample content; verify existing user board data is unchanged.
+- [ ] T025 [Plan:7.1] Inspect the board in OpenCode Desktop at narrow and wide widths using read-only sample content; verify inbox entry points and navigation, and confirm existing user board data is unchanged.
+
+### Phase 8: Action Required inbox navigation
+
+- [ ] T026 [Plan:8.1] Add a board-level Action Required inbox with total unresolved count, requests grouped by task/session, and task-badge entry filtered to that task in `src/gui/kanban.tsx` and `src/gui/kanban.css`.
+- [ ] T027 [Plan:8.1] Implement request selection plus Open task and Review in session actions; open task details without mutation, focus the pending request when host-supported or fall back to opening its linked session, and never answer automatically in `src/gui/kanban.tsx`, `src/gui/task-detail.tsx`, and `src/gui/board-bridge.ts`.
+- [ ] T028 [Plan:8.1] Test inbox counts/grouping, board-wide and task-filtered entry, request selection, and non-mutating task/session navigation including unsupported-focus fallback in `tests/kanban.test.mjs` and `tests/plugin.test.mjs`.
 
 ## Requirement Mapping
 
@@ -272,8 +301,8 @@ preventing unbounded growth in the shared board store.
 | REQ-001 | High-information cards distinguish task/session/PR states | 2.1 | `src/gui/kanban.tsx`, `src/gui/kanban.css` |
 | REQ-002 | Accurate linked-session state | 2.1 | `src/gui/kanban.tsx`, `tests/kanban.test.mjs` |
 | REQ-003 | PR lifecycle distinct from sync freshness | 2.1, 4.2 | `src/gui/kanban.tsx`, `src/gui/task-detail.tsx` |
-| REQ-004 | Action Required summary type/count/context | 3.1 | `src/gui/kanban.tsx`, `src/gui/kanban.css` |
-| REQ-005 | Per-request detail and linked session context | 3.1 | `src/gui/task-detail.tsx` |
+| REQ-004 | Blocker badge/count/context while preserving task progress | 3.1 | `src/gui/kanban.tsx`, `src/gui/kanban.css` |
+| REQ-005 | Per-request detail and linked session context reachable from inbox | 3.1, 8.1 | `src/gui/task-detail.tsx`, `src/gui/kanban.tsx` |
 | REQ-006 | Structured activity attribution | 1.2, 4.1 | `src/gui/kanban-model.ts`, `src/gui/kanban-storage.ts` |
 | REQ-007 | Latest activity card summary | 4.1 | `src/gui/kanban.tsx`, `src/gui/kanban-model.ts` |
 | REQ-008 | Newest-first 20-event detail timeline | 1.2, 4.2 | `src/gui/kanban-model.ts`, `src/gui/task-detail.tsx` |
@@ -285,3 +314,4 @@ preventing unbounded growth in the shared board store.
 | REQ-014 | Truncated card text with full accessible values | 6.1 | `src/gui/kanban.tsx`, `src/gui/kanban.css` |
 | REQ-015 | Preserve existing board interactions | 6.1, 7.1 | `src/gui/kanban.tsx`, `tests/kanban.test.mjs` |
 | REQ-016 | Cap activity at 20 events per task | 1.2 | `src/gui/kanban-model.ts`, `tests/kanban.test.mjs` |
+| REQ-017 | Action Required inbox and task/session navigation | 8.1 | `src/gui/kanban.tsx`, `src/gui/task-detail.tsx`, `src/gui/board-bridge.ts`, `tests/kanban.test.mjs` |

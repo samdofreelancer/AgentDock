@@ -8,8 +8,8 @@
 ## Dependency
 
 This feature depends on [Spec 001: Board Task Workflow](../001-board-task-workflow/spec.md)
-for workflow columns, linked-session state, Action Required request records,
-GitHub PR state, and lifecycle transitions. This spec defines their
+for progress columns, linked-session state, Action Required blocker/request
+records, GitHub PR state, and lifecycle transitions. This spec defines their
 presentation and the workflow activity context required by the UI. It does not
 redefine Spec 001 transition rules.
 
@@ -44,28 +44,46 @@ PRs. Verify that each available status is clearly labeled and kept distinct.
 
 ### User Story 2 - Triage human requests directly from the board (Priority: P1)
 
-As a developer, I want Action Required cards to show what kind of response is
-needed and how many requests remain, so I can prioritize blockers quickly.
+As a developer, I want affected task cards and an Action Required inbox to
+show what response is needed, so I can prioritize and handle blockers without
+adding another board column.
 
 **Why this priority**: Permission and decision requests need clear ownership
 and urgency instead of blending into ordinary in-progress work.
 
-**Independent Test**: Create Permission and Decision request fixtures with one
-and multiple pending requests, then verify the card summary and task detail.
+**Independent Test**: Create Permission and Decision request fixtures on
+tasks in different progress columns; verify card badges, inbox counts and
+grouping, request selection, and task/session navigation.
 
 **Acceptance Scenarios**:
 
 1. **Given** a task has pending Permission requests, **When** I view its card,
-   **Then** it shows the Permission type, number of pending requests, and a
-   short context excerpt.
+   **Then** it stays in its current progress column and shows an Action
+   Required badge, unresolved count, and concise request context.
 2. **Given** a task has pending Decision requests, **When** I view its card,
-   **Then** it shows the Decision type, number of pending requests, and a
-   short context excerpt.
+   **Then** it stays in its current progress column and shows an Action
+   Required badge, unresolved count, and concise request context.
 3. **Given** a task has requests from multiple linked sessions, **When** I
-   open task details, **Then** each unresolved request identifies its linked
-   session and relevant context.
+   open the inbox or task details, **Then** each unresolved request identifies
+   its linked session and relevant context.
 4. **Given** no request is pending, **When** I view a task card, **Then** no
    stale Action Required badge or pending count is shown.
+5. **Given** requests are pending on one or more tasks, **When** I open the
+   Action Required inbox, **Then** it shows the total unresolved count and
+   lists each request grouped by task/session.
+6. **Given** I open the inbox from the board header, **When** it appears,
+   **Then** it shows requests across all tasks; when I open it from a task's
+   badge, **Then** it selects or filters to that task's requests.
+7. **Given** I select an inbox request, **When** I choose Open task, **Then**
+   the board opens that task's details without changing its status or
+   answering the request.
+8. **Given** I select an inbox request, **When** I choose Review in session,
+   **Then** the linked OpenCode session opens and focuses the pending request
+   when the host supports it, otherwise opens the session; it does not answer
+   the request automatically.
+9. **Given** all requests for a task are resolved, **When** the board updates,
+   **Then** the inbox item and card blocker badge disappear while the task
+   remains in its current progress column.
 
 ### User Story 3 - Understand recent activity and why status changed (Priority: P1)
 
@@ -153,9 +171,14 @@ widths, using keyboard navigation and accessibility semantics.
 - PR snapshot freshness and PR lifecycle state are independent. For example,
   show “PR: Approved” and “Sync: stale” rather than replacing PR status with a
   single ambiguous indicator.
-- Action Required may contain both Permission and Decision requests, or
-  multiple requests of one type. Show a useful summary and expose every
-  unresolved request in details.
+- A task may have both Permission and Decision requests, or multiple requests
+  of one type. Show a useful card summary and expose every unresolved request
+  in the inbox and task details.
+- Opening the inbox from a task badge should keep the selected task's request
+  in view when several requests exist.
+- If the host cannot focus a specific pending request in a session, opening
+  the linked session remains a valid fallback; never answer on the user's
+  behalf.
 - The newest activity may not be a status transition. Card summary should
   identify the event type so checklist edits or PR syncs are not presented as
   a column change.
@@ -175,10 +198,12 @@ widths, using keyboard navigation and accessibility semantics.
 - **REQ-003**: Cards MUST distinguish PR draft, ready/review, approved,
   changes-requested, merged, and closed-without-merge states when known.
   Unknown/stale synchronization health MUST be shown separately from PR state.
-- **REQ-004**: Action Required cards MUST display request type (Permission or
-  Decision), unresolved request count, and a concise request context excerpt.
+- **REQ-004**: A task with pending requests MUST remain in its current progress
+  column and display an Action Required badge, unresolved request count, and a
+  concise request context excerpt.
 - **REQ-005**: Task details MUST expose each unresolved request with its type,
-  associated session, and relevant context.
+  associated session, and relevant context. The same task must be reachable
+  from its inbox item.
 - **REQ-006**: Workflow activity MUST identify the event, actor/source, and
   timestamp when those values are available. Missing attribution MUST NOT be
   fabricated.
@@ -210,6 +235,14 @@ widths, using keyboard navigation and accessibility semantics.
 - **REQ-016**: Activity retention MUST be capped at the 20 most recent workflow
   events per task; adding a new event MUST discard older events beyond that
   limit.
+- **REQ-017**: The board MUST provide an Action Required inbox affordance with
+  the total unresolved-request count. Opening it from the board MUST list
+  individual pending Permission/Decision requests grouped by task/session;
+  opening it from a task badge MUST select or filter to that task's requests.
+  Selecting an inbox item MUST allow Open task (open task details without
+  changing state or answering) and Review in session (open the linked session,
+  focusing the pending request when supported and otherwise opening the
+  session). These actions MUST NOT answer a request automatically.
 
 ### Key Entities
 
@@ -237,15 +270,23 @@ widths, using keyboard navigation and accessibility semantics.
   operable.
 - **SC-006**: Existing board interactions and filtering continue working with
   high-information cards.
+- **SC-007**: A user can open the inbox from the board or an affected task,
+  identify each pending request and its task/session, and navigate to task
+  details or the linked session without changing task progress or implicitly
+  answering a request.
 
 ## Assumptions
 
-- Spec 001 is implemented first or provides a compatible source for workflow
-  statuses, session state, requests, PR state, and GitHub sync information.
+- Spec 001 is implemented first or provides a compatible source for progress
+  columns, session state, blocker/request records, PR state, and GitHub sync
+  information.
 - One primary PR per task is the Spec 001 baseline; Spec 002 does not add
   multiple-PR aggregation.
 - Workflow event history is stored with the existing task data and capped at
   20 entries per task.
+- Action Required is a blocker overlay, not a progress column. Resolving all
+  requests clears the blocker without moving the task to another progress
+  column.
 - Relative time is shown on cards; exact timestamps are available in task
   details.
 - The approved design and selected visual direction are recorded in

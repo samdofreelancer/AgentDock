@@ -4,11 +4,11 @@ metadata:
   target_tasks: "specs/001-board-task-workflow/tasks.md"
 
 summary:
-  total_plan_items: 11
-  covered_plan_items: 11
+  total_plan_items: 12
+  covered_plan_items: 12
   missing_plan_items: 0
   coverage_percentage: 100.0
-  total_tasks_generated: 26
+  total_tasks_generated: 29
   orphan_tasks: 0
 
 phases:
@@ -131,6 +131,19 @@ phases:
           - task_id: "T026"
             description: "Perform read-only Desktop smoke check."
         notes: ""
+  - phase_id: "Phase-8"
+    phase_name: "Action Required blocker follow-up"
+    items:
+      - item_id: "8.1"
+        description: "Replace the legacy Action Required column with a blocker overlay"
+        tasks:
+          - task_id: "T027"
+            description: "Remove the built-in column and migrate legacy statuses."
+          - task_id: "T028"
+            description: "Preserve task progress through request add/resolve transitions."
+          - task_id: "T029"
+            description: "Show blocker badges instead of a dedicated column."
+        notes: ""
 
 missing_plan_items: []
 orphan_tasks: []
@@ -180,6 +193,10 @@ upstream_trace:
     source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016", "REQ-017", "REQ-018"]
     tasks: ["T024", "T025", "T026"]
     full_trace: "REQ-001..REQ-018 -> Phase-7.1 -> T024,T025,T026"
+  - plan_item: "8.1"
+    source_requirements: ["REQ-001", "REQ-003", "REQ-005", "REQ-006", "REQ-016"]
+    tasks: ["T027", "T028", "T029"]
+    full_trace: "REQ-001,REQ-003,REQ-005,REQ-006,REQ-016 -> Phase-8.1 -> T027,T028,T029"
 
 validation:
   passed: true
