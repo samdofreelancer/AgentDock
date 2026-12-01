@@ -4,6 +4,7 @@ import { BoardBridge } from "../rpc.ts"
 import { applyBoardRequest, type BoardRequest } from "../board-tools.ts"
 import type { BoardStore } from "./kanban-storage.ts"
 import type { SessionLauncher } from "./start-session.ts"
+import { sessionOrigin } from "../session-model.ts"
 import { waitForTask } from "./board-wait.ts"
 import type { SettingsStore } from "./settings.tsx"
 
@@ -42,9 +43,20 @@ export function connectBoardTools(ctx: Context, board: BoardStore, launch: Sessi
                   if (request.input.open !== undefined && typeof request.input.open !== "boolean") throw new Error("Invalid open")
                   const task = board.value.cards.find((card) => card.id === request.input.task_id)
                   if (!task) throw new Error(`Unknown task: ${request.input.task_id}`)
-                  if (!request.directory) throw new Error("The calling session's directory is unavailable")
-                  if (!request.model?.id || !request.model.providerID) throw new Error("The calling session's model is unavailable")
-                  result = await launch({ server: server.id, directory: request.directory, model: request.model }, task, { open: request.input.open === true, focus: false })
+                  let directory = request.directory
+                  let model = request.model
+                  let launchServer = server.id
+                  if (!directory || !model?.id || !model.providerID) {
+                    const current = ctx.sessions.current()
+                    if (!current) throw new Error("Open a conversation in OpenCode before starting a task from external MCP.")
+                    const source = ctx.servers.get(current.server.id)
+                    if (!source?.connected) throw new Error("The current conversation's server is disconnected.")
+                    const origin = await sessionOrigin(source.client.session, current.id)
+                    launchServer = current.server.id
+                    directory ??= origin.directory
+                    model ??= origin.model
+                  }
+                  result = await launch({ server: launchServer, directory, model }, task, { open: request.input.open === true, focus: false })
                 } else {
                   const applied = applyBoardRequest(board.value, request, server.id)
                   if (applied.board !== board.value) board.set(applied.board)

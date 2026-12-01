@@ -1,0 +1,170 @@
+metadata:
+  generated: "2026-12-01"
+  source_plan: "specs/002-board-workflow-ux/plan.md"
+  target_tasks: "specs/002-board-workflow-ux/tasks.md"
+
+summary:
+  total_plan_items: 9
+  covered_plan_items: 9
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 25
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Foundational presentation and activity model"
+    items:
+      - item_id: "1.1"
+        description: "Confirm Spec 001 workflow data integration"
+        tasks:
+          - task_id: "T001"
+            description: "Inspect Spec 001 implementation/data fields and document the UX integration mapping."
+        notes: ""
+      - item_id: "1.2"
+        description: "Add bounded workflow activity data and summary helpers"
+        tasks:
+          - task_id: "T002"
+            description: "Add typed activity and retention helpers."
+          - task_id: "T003"
+            description: "Test attribution, ordering, and event-cap boundaries."
+          - task_id: "T004"
+            description: "Persist optional activity compatibly."
+          - task_id: "T005"
+            description: "Test legacy storage compatibility."
+        notes: ""
+  - phase_id: "Phase-2"
+    phase_name: "User Story 1 - Scan task, session, and PR state on cards"
+    items:
+      - item_id: "2.1"
+        description: "Render distinct task/session/PR state on cards"
+        tasks:
+          - task_id: "T006"
+            description: "Derive separate task/session/PR/sync state labels."
+          - task_id: "T007"
+            description: "Style card metadata and unknown states."
+          - task_id: "T008"
+            description: "Test representative card state combinations."
+        notes: ""
+  - phase_id: "Phase-3"
+    phase_name: "User Story 2 - Triage human requests directly from the board"
+    items:
+      - item_id: "3.1"
+        description: "Show pending request summaries and details"
+        tasks:
+          - task_id: "T009"
+            description: "Show type/count/context on Action Required cards."
+          - task_id: "T010"
+            description: "Show every pending request with linked session in task details."
+          - task_id: "T011"
+            description: "Style request summaries."
+          - task_id: "T012"
+            description: "Test multi-type/multi-session request summaries."
+        notes: ""
+  - phase_id: "Phase-4"
+    phase_name: "User Story 3 - Understand recent activity and why status changed"
+    items:
+      - item_id: "4.1"
+        description: "Attribute status changes and summarize latest activity"
+        tasks:
+          - task_id: "T013"
+            description: "Capture missing provenance and derive latest activity."
+          - task_id: "T014"
+            description: "Show event/actor/time on cards."
+          - task_id: "T017"
+            description: "Test attribution and current-vs-PR/sync presentation."
+        notes: ""
+      - item_id: "4.2"
+        description: "Render the 20-event timeline and sync-health details"
+        tasks:
+          - task_id: "T015"
+            description: "Render separate status fields and capped timeline."
+          - task_id: "T016"
+            description: "Style exact timestamps and sync health."
+          - task_id: "T017"
+            description: "Test timeline and sync-health presentation."
+        notes: ""
+  - phase_id: "Phase-5"
+    phase_name: "User Story 4 - Receive clear feedback when starting a session"
+    items:
+      - item_id: "5.1"
+        description: "Present precise session-start outcomes"
+        tasks:
+          - task_id: "T018"
+            description: "Propagate distinct startup outcomes."
+          - task_id: "T019"
+            description: "Test start outcome messaging."
+        notes: ""
+  - phase_id: "Phase-6"
+    phase_name: "User Story 5 - Use a dense board accessibly at different widths"
+    items:
+      - item_id: "6.1"
+        description: "Make rich cards responsive and accessible"
+        tasks:
+          - task_id: "T020"
+            description: "Implement responsive layout and non-color cues."
+          - task_id: "T021"
+            description: "Provide accessible values and keyboard-operable controls."
+          - task_id: "T022"
+            description: "Verify existing interactions."
+        notes: ""
+  - phase_id: "Phase-7"
+    phase_name: "Verification and documentation"
+    items:
+      - item_id: "7.1"
+        description: "Validate UX, persistence compatibility, and existing board behavior"
+        tasks:
+          - task_id: "T023"
+            description: "Run focused tests and bun run check."
+          - task_id: "T024"
+            description: "Update development documentation."
+          - task_id: "T025"
+            description: "Perform narrow/wide Desktop visual check."
+        notes: ""
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-008", "REQ-009", "REQ-010", "REQ-016"]
+    tasks: ["T001"]
+    full_trace: "Spec 001 integration -> Phase-1.1 -> T001"
+  - plan_item: "1.2"
+    source_requirements: ["REQ-006", "REQ-008", "REQ-009", "REQ-016"]
+    tasks: ["T002", "T003", "T004", "T005"]
+    full_trace: "REQ-006,REQ-008,REQ-009,REQ-016 -> Phase-1.2 -> T002,T003,T004,T005"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003"]
+    tasks: ["T006", "T007", "T008"]
+    full_trace: "REQ-001,REQ-002,REQ-003 -> Phase-2.1 -> T006,T007,T008"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-004", "REQ-005"]
+    tasks: ["T009", "T010", "T011", "T012"]
+    full_trace: "REQ-004,REQ-005 -> Phase-3.1 -> T009,T010,T011,T012"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-006", "REQ-007", "REQ-009"]
+    tasks: ["T013", "T014", "T017"]
+    full_trace: "REQ-006,REQ-007,REQ-009 -> Phase-4.1 -> T013,T014,T017"
+  - plan_item: "4.2"
+    source_requirements: ["REQ-008", "REQ-010", "REQ-016"]
+    tasks: ["T015", "T016", "T017"]
+    full_trace: "REQ-008,REQ-010,REQ-016 -> Phase-4.2 -> T015,T016,T017"
+  - plan_item: "5.1"
+    source_requirements: ["REQ-011"]
+    tasks: ["T018", "T019"]
+    full_trace: "REQ-011 -> Phase-5.1 -> T018,T019"
+  - plan_item: "6.1"
+    source_requirements: ["REQ-012", "REQ-013", "REQ-014", "REQ-015"]
+    tasks: ["T020", "T021", "T022"]
+    full_trace: "REQ-012,REQ-013,REQ-014,REQ-015 -> Phase-6.1 -> T020,T021,T022"
+  - plan_item: "7.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016"]
+    tasks: ["T023", "T024", "T025"]
+    full_trace: "REQ-001..REQ-016 -> Phase-7.1 -> T023,T024,T025"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Implementation depends on Spec 001 workflow fields/events."

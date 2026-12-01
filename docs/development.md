@@ -61,12 +61,53 @@ The bridge polls connected servers every 500 ms while storage is ready. The firs
 
 The setup-owned `settings-v1` store holds global GUI preferences, separate from the task store. `settings.tsx` provides the native settings page. Heartbeats mirror `toolsEnabled` to the server, where `tool-settings.ts` persists `tools-enabled` and refreshes each location's tool registry when it changes. Executors also check the flag so previously captured tool snapshots cannot bypass disabling.
 
+### AgentDock Control MCP
+
+AgentDock exposes a local authenticated Control API from the OpenCode plugin process and a stdio MCP server for MCP-capable desktop clients. The API does not maintain a second task database: every operation is queued through `BoardBridge` and applied by the connected Desktop GUI to the existing global board store.
+
+On plugin startup, the Control API listens only on `127.0.0.1:43127`. A 256-bit bearer token is created at `%APPDATA%\AgentDock\control-token` (or `~/.config/AgentDock/control-token` when `APPDATA` is unavailable). Keep this file private. The MCP stdio process reads the same token automatically. Override the endpoint with `AGENTDOCK_CONTROL_URL`, the token with `AGENTDOCK_CONTROL_TOKEN`, or the port with `AGENTDOCK_CONTROL_PORT`.
+
+Read operations (`agentdock_list_tasks`, `agentdock_get_task`, `agentdock_wait_task`) are enabled by default. Mutations require `AGENTDOCK_CONTROL_ALLOW_WRITES=true` in the OpenCode Desktop process environment. Task deletion has a separate opt-in, `AGENTDOCK_CONTROL_ALLOW_DELETE=true`, and remains disabled otherwise. The native AgentDock tool toggle in Desktop Settings also applies. The MCP surface includes create, update, move, link-session, start-task, wait, and remove; removing a task never stops or deletes its linked OpenCode sessions. `agentdock_start_task` creates a session using the currently open OpenCode conversation's model, links it, sends the task instructions, and only then moves an Open task to In progress. The task's assigned project overrides the active conversation's directory/server.
+
+Configure an MCP-capable local client with this stdio server:
+
+```json
+{
+  "mcp": {
+    "agentdock": {
+      "type": "local",
+      "command": ["node", "C:/Users/ADMIN/Documents/working/AgentDock/scripts/agentdock-mcp.mjs"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Run `npm run mcp:agentdock` to start it manually. The MCP server uses stdio; do not launch it in a terminal as a long-running background service unless the MCP client is attached to its stdin/stdout. It writes protocol traffic only to stdout.
+
+For a one-shot local smoke test or a client without MCP discovery, use `npm run mcp:call -- agentdock_list_tasks '{}'`. The same helper can call any registered tool, for example `npm run mcp:call -- agentdock_get_task '{"task_id":"..."}'`.
+
 Wait requests run concurrently with the bridge's regular request loop, so a long wait doesn't block mutations or heartbeats. Cancellation is forwarded to Desktop on the next bridge poll, where it aborts native session wait/context requests. `board-wait.ts` reads idle outcomes without treating every idle session as successful.
 
 `card-motion.ts` measures rendered cards by task ID and animates inert visual copies on a board-level layer. This lets cards travel across column clipping boundaries even when Solid remounts them. Real sortable nodes are never reparented or transformed by this animation. Flights are cancelled on scrolling, resizing, dragging, reduced-motion changes, and unmount. Geometry tests use a fake DOM; actual Desktop animation still needs a visual check.
 
 `bun run build:server` rebuilds the server and RPC entries. `bun run dev` builds those entries once and then watches the GUI; run `build:server` again after server-only edits.
 
-For a manual tool check, keep Desktop connected, ask an agent to list the board, create a task, move it to position 0 within a column, move it to another column, edit a Markdown checkbox, and link the conversation. Test `board_start_session` too: it should immediately send the title/description in a linked session without opening a tab by default; `open: true` opens a background tab. It uses the task's project, or the calling session's directory when unassigned. Confirm the board and header update, then reload and confirm the task survives. Close Desktop and confirm tools report that it is unavailable rather than creating a separate board.
+For a manual tool check, keep Desktop connected, ask an agent to list the board, create a task, reorder it within Open, edit a Markdown checkbox, and link the conversation. Verify that `board_move` rejects Open ? In progress. Then test `board_start_session`: it creates and links a session, sends the title/description, and moves the task to In progress only after the prompt is accepted. It does not open a tab by default; `open: true` opens a background tab. It uses the task's project, or the calling session's directory when unassigned. Confirm the board and header update, then reload and confirm the task survives. Close Desktop and confirm tools report that it is unavailable rather than creating a separate board.
 
 For publishing, see [Releasing](releasing.md).
+
+### Desktop UI smoke test (Computer Use MCP)
+
+OpenCode Desktop is an Electron app and AgentDock is rendered inside its GUI plugin host. The default desktop smoke test uses the Computer Use MCP executable installed by the VS Code Agent Host. It communicates over local stdio and uses the native accessibility tree; it does not require CDP, a debug port, or restarting OpenCode Desktop.
+
+1. Ensure VS Code's Computer Use extension is installed and its Agent Host package exists under `%APPDATA%\Code\agent-host\computer-use-plugin`.
+2. Keep OpenCode Desktop running and open the AgentDock Board tab.
+3. From the AgentDock directory, run `npm run desktop:inspect` for a connectivity/window/accessibility check.
+4. Run `npm run desktop:test` to assert that the Board, New task, and New column controls are visible.
+
+The test discovers the newest installed `computer-use-mcp.exe` automatically. Set `OPENCODE_COMPUTER_USE_MCP` to override its path, or `COMPUTER_USE_TIMEOUT_MS` to change the per-request timeout. It never closes, launches, or foregrounds the user's OpenCode window. The current test is a read-only smoke check; add interactions only with explicit test fixtures and cleanup so user data is not changed.
+
+### Optional renderer inspection (Playwright + CDP)
+
+The older Playwright/CDP diagnostic remains available as `npm run desktop:inspect:cdp`. OpenCode Stable 2.4.3 does not expose the remote-debugging endpoint used by that script, so it is not the default test path. `scripts/start-opencode-cdp.ps1` is retained only for builds that support CDP.

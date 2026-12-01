@@ -226,6 +226,7 @@ function windowHost(bridge, sessionAPI = { async wait() {}, async context() { re
   const created = []
   const opened = []
   const sent = []
+  let promptError
   const dialogs = []
   const stores = new Map()
   let storeCalls = 0
@@ -270,7 +271,7 @@ function windowHost(bridge, sessionAPI = { async wait() {}, async context() { re
         created.push({ input, resolve, reject, server: serverID })
         return { id: "created", request }
       },
-      async prompt(input) { sent.push(input) },
+      async prompt(input) { sent.push(input); if (promptError) throw promptError },
     } } }) },
     storage: { store(key, options) {
       storeCalls++
@@ -284,7 +285,7 @@ function windowHost(bridge, sessionAPI = { async wait() {}, async context() { re
   }
   plugin.setup(ctx)
   return {
-    calls, session, created, opened, sent, dialogs, logs, stores, timers, storeCalls: () => storeCalls, tick: () => effects.forEach((effect) => effect()), setSession: (value) => { current = value }, setDelaySessionPublish: (value) => { delaySessionPublish = value },
+    calls, session, created, opened, sent, dialogs, logs, stores, timers, storeCalls: () => storeCalls, tick: () => effects.forEach((effect) => effect()), setSession: (value) => { current = value }, setDelaySessionPublish: (value) => { delaySessionPublish = value }, setPromptError: (error) => { promptError = error },
     list: (token) => (items.get(token.id) ?? []).map((item) => typeof item === "function" ? item() : item).filter(Boolean),
   }
 }
@@ -536,7 +537,7 @@ test("panel menu opens the board for the current session", () => {
 async function startingTask(fields = {}) {
   const host = windowHost()
   host.tick()
-  const task = { id: "task", title: "Build it", description: "Acceptance criteria", labels: "", status: "backlog", session: "", ...fields }
+  const task = { id: "task", title: "Build it", description: "Acceptance criteria", labels: "", status: "open", session: "", ...fields }
   const panel = host.list(gui.Panel)[0].render({ session: host.session })
   const starting = panel.props.start(task)
   const board = [...host.stores.values()][0]
@@ -546,18 +547,19 @@ async function startingTask(fields = {}) {
 }
 
 test("starting links the created session and sends the task directly without touching the composer", async () => {
-  const { host, task, starting } = await startingTask()
+  const { host, task, board, starting } = await startingTask()
   assert.equal(host.created[0].input.location.directory, "/project")
   assert.equal(host.created[0].input.model.providerID, "openai")
   assert.equal(host.created[0].input.model.id, "test-model")
   assert.equal(host.created[0].input.model.variant, "high")
   assert.equal(task.session, "")
+  assert.equal(task.status, "open")
   host.created[0].resolve({ id: "created" })
   await starting
   assert.deepEqual(Array.from(task.links, (link) => [link.server, link.id]), [["sidecar", "created"]])
   assert.equal(task.session, "")
-  assert.equal(task.status, "backlog")
-  assert.ok(task.updatedAt)
+  assert.equal(board.value.cards.find((item) => item.id === task.id).status, "progress")
+  assert.ok(board.value.cards.find((item) => item.id === task.id).updatedAt)
   assert.equal(host.opened[0][0].id, "created")
   assert.equal(host.opened[0][1].focus, true)
   assert.equal(host.calls[0][0], `${id}:kanban`)
@@ -583,13 +585,26 @@ test("starting waits for OpenCode to publish the new session tab before opening 
 })
 
 test("failed creation leaves the task unlinked and reports the error", async () => {
-  const { host, task, starting } = await startingTask()
+  const { host, task, board, starting } = await startingTask()
   host.created[0].reject(new Error("Server unavailable"))
   await starting
   assert.equal(task.session, "")
+  assert.equal(task.status, "open")
   assert.equal(host.opened.length, 0)
   assert.equal(host.sent.length, 0)
   assert.equal(host.calls[0].title, "Could not start session")
+})
+
+test("prompt failure keeps an Open task in Open even though the created session remains linked", async () => {
+  const { host, task, board, starting } = await startingTask()
+  host.setPromptError(new Error("Provider rejected the prompt"))
+  host.created[0].resolve({ id: "created" })
+  await starting
+  const saved = board.value.cards.find((item) => item.id === task.id)
+  assert.equal(saved.status, "open")
+  assert.deepEqual(Array.from(saved.links, (link) => link.id), ["created"])
+  assert.equal(host.sent.length, 1)
+  assert.equal(host.calls.at(-1).title, "Could not start session")
 })
 
 test("global tasks start on their assigned project and server, not the currently open session", async () => {
@@ -603,7 +618,7 @@ test("global tasks start on their assigned project and server, not the currently
 })
 
 test("repeated clicks do not create duplicate sessions while creation is pending", async () => {
-  const { host, task, starting, start } = await startingTask()
+  const { host, task, board, starting, start } = await startingTask()
   await start()
   assert.equal(host.created.length, 1)
   host.created[0].resolve({ id: "created" })
@@ -612,11 +627,11 @@ test("repeated clicks do not create duplicate sessions while creation is pending
   await new Promise(setImmediate)
   host.created[1].resolve({ id: "created-2" })
   await second
-  assert.deepEqual(Array.from(task.links, (link) => link.id), ["created", "created-2"])
+  assert.deepEqual(Array.from(board.value.cards.find((item) => item.id === task.id).links, (link) => link.id), ["created", "created-2"])
 })
 
 test("starting preserves manual link changes and never executes deleted tasks", async () => {
-  const { host, task, starting } = await startingTask()
+  const { host, task, board, starting } = await startingTask()
   task.session = "manually-linked"
   host.created[0].resolve({ id: "created" })
   await starting

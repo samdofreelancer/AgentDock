@@ -52,7 +52,9 @@ test("projects filter one shared task collection and combine with search and lab
 
 test("moving a task preserves its details and appends it to the destination", () => {
   const other = { ...card, id: "two", status: "progress" }
-  const result = moveCard([card, other], "one", "progress")
+  const blocked = moveCard([card, other], "one", "progress")
+  assert.deepEqual(blocked.map((item) => item.id), ["one", "two"])
+  const result = moveCard([card, other], "one", "progress", undefined, { startedSession: true })
   assert.deepEqual(result.map((item) => item.id), ["two", "one"])
   assert.deepEqual(result[1], { ...card, status: "progress" })
   assert.equal(card.status, "open")
@@ -101,7 +103,9 @@ test("cards can be reordered within a column in either direction", () => {
 test("cross-column drops insert at a chosen position without losing metadata", () => {
   const first = { ...card, id: "two", status: "progress" }
   const last = { ...card, id: "three", status: "progress" }
-  const result = moveCard([card, first, last], "one", "progress", 1)
+  const blocked = moveCard([card, first, last], "one", "progress", 1)
+  assert.deepEqual(blocked.map((item) => item.id), ["one", "two", "three"])
+  const result = moveCard([card, first, last], "one", "progress", 1, { startedSession: true })
   assert.deepEqual(result.map((item) => item.id), ["two", "one", "three"])
   assert.deepEqual(result[1], { ...card, status: "progress" })
   assert.equal(new Set(result.map((item) => item.id)).size, 3)
@@ -178,9 +182,11 @@ test("column drag previews reserve exactly one slot without persisting intermedi
 test("deleting a populated column moves every task without losing its metadata", () => {
   const board = { ...initialBoard(), cards: [{ ...card, status: "open" }, { ...card, id: "two", status: "progress" }] }
   const result = deleteColumn(board, "open", "progress")
-  assert.equal(result.columns.some((column) => column.id === "open"), false)
-  assert.equal(result.cards.length, 2)
-  assert.deepEqual(result.cards[0], { ...card, status: "progress" })
+  assert.equal(result, board, "Open tasks cannot be bulk-moved into In progress")
+  const moved = deleteColumn(board, "open", "done")
+  assert.equal(moved.columns.some((column) => column.id === "open"), false)
+  assert.equal(moved.cards.length, 2)
+  assert.deepEqual(moved.cards[0], { ...card, status: "done" })
   assert.equal(board.cards[0].status, "open")
 })
 

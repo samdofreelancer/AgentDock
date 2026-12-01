@@ -1,5 +1,5 @@
 import type { Context, MountedSession } from "@opencode/plugin/gui"
-import { taskPrompt, taskLinks, type Task } from "./kanban-model"
+import { taskPrompt, taskLinks, moveCard, type Task } from "./kanban-model"
 import type { BoardStore } from "./kanban-storage"
 import { sessionOrigin, type SessionModel } from "../session-model.ts"
 
@@ -63,7 +63,15 @@ export function sessionLauncher(ctx: Context, board: BoardStore) {
       const live = ctx.servers.get(serverID)
       if (!live?.connected) throw new Error("The session was linked, but the server disconnected before the task could be sent.")
       await live.data.session.prompt({ sessionID: info.id, text })
-      return { task_id: taskID, session_id: info.id, server: serverID, directory, model: session.model }
+      board.update((draft) => {
+        const current = draft.cards.find((item) => item.id === taskID)
+        if (!current || current.status !== "open") return
+        const index = draft.cards.filter((item) => item.status === "progress").length
+        draft.cards = moveCard(draft.cards, taskID, "progress", index, { startedSession: true })
+        const moved = draft.cards.find((item) => item.id === taskID)
+        if (moved) moved.updatedAt = Date.now()
+      })
+      return { task_id: taskID, session_id: info.id, server: serverID, directory, model: session.model, status: board.value?.cards.find((item) => item.id === taskID)?.status }
     } finally {
       creating.delete(key)
     }

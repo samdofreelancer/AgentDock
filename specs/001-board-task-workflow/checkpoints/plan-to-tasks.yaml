@@ -1,0 +1,187 @@
+metadata:
+  generated: "2026-12-01"
+  source_plan: "specs/001-board-task-workflow/plan.md"
+  target_tasks: "specs/001-board-task-workflow/tasks.md"
+
+summary:
+  total_plan_items: 11
+  covered_plan_items: 11
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 26
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Feasibility and integration discovery"
+    items:
+      - item_id: "1.1"
+        description: "Confirm OpenCode and GitHub integration surfaces"
+        tasks:
+          - task_id: "T001"
+            description: "Verify OpenCode request/resolution events and explicit-action fallback."
+          - task_id: "T002"
+            description: "Identify approved GitHub API/credential source and limitations."
+        notes: ""
+  - phase_id: "Phase-2"
+    phase_name: "Foundational workflow model and migration"
+    items:
+      - item_id: "2.1"
+        description: "Extend persisted task and default workflow schemas"
+        tasks:
+          - task_id: "T003"
+            description: "Add workflow, PR, request, sync, and provenance schemas."
+          - task_id: "T004"
+            description: "Migrate defaults without changing existing task state or custom data."
+          - task_id: "T005"
+            description: "Test schema and migration compatibility."
+        notes: ""
+      - item_id: "2.2"
+        description: "Add pure workflow and PR transition helpers"
+        tasks:
+          - task_id: "T006"
+            description: "Implement deterministic request and PR transition helpers."
+          - task_id: "T007"
+            description: "Test transition matrix and idempotency."
+        notes: ""
+  - phase_id: "Phase-3"
+    phase_name: "User Story 1 - Start work from an Open task"
+    items:
+      - item_id: "3.1"
+        description: "Move tasks after a successful board-started session"
+        tasks:
+          - task_id: "T008"
+            description: "Transition Open task after successful session link."
+          - task_id: "T009"
+            description: "Test launch success and failure behavior."
+        notes: ""
+  - phase_id: "Phase-4"
+    phase_name: "User Story 2 - See and resolve a human action request"
+    items:
+      - item_id: "4.1"
+        description: "Record explicit requests and resolutions"
+        tasks:
+          - task_id: "T010"
+            description: "Add validated explicit request operations."
+          - task_id: "T011"
+            description: "Wire host signals or explicit fallback through GUI/RPC."
+          - task_id: "T014"
+            description: "Test aggregation, resolution, and RPC serialization."
+        notes: ""
+      - item_id: "4.2"
+        description: "Expose Action Required requests in board UI and tools"
+        tasks:
+          - task_id: "T012"
+            description: "Render pending requests and response controls."
+          - task_id: "T013"
+            description: "Style Action Required indicators."
+        notes: ""
+  - phase_id: "Phase-5"
+    phase_name: "User Story 3 - Follow a task through GitHub PR review and merge"
+    items:
+      - item_id: "5.1"
+        description: "Link a primary GitHub PR to a task"
+        tasks:
+          - task_id: "T015"
+            description: "Add validated PR link/unlink model and tool operation."
+          - task_id: "T016"
+            description: "Add PR association controls."
+          - task_id: "T021"
+            description: "Test PR URL validation and credential exclusion."
+        notes: ""
+      - item_id: "5.2"
+        description: "Poll GitHub and apply idempotent lifecycle transitions"
+        tasks:
+          - task_id: "T017"
+            description: "Implement bounded cancellable polling."
+          - task_id: "T018"
+            description: "Integrate poller with board lifecycle and guarded transitions."
+          - task_id: "T020"
+            description: "Test mocked poll responses and failure/idempotency behavior."
+        notes: ""
+      - item_id: "5.3"
+        description: "Display PR state, freshness, and sync errors"
+        tasks:
+          - task_id: "T019"
+            description: "Show PR state, last sync, staleness, and sync errors."
+          - task_id: "T021"
+            description: "Test serialization and credential exclusion."
+        notes: ""
+  - phase_id: "Phase-6"
+    phase_name: "User Story 4 - Reopen a completed task"
+    items:
+      - item_id: "6.1"
+        description: "Preserve manual reopen across unchanged merged polls"
+        tasks:
+          - task_id: "T022"
+            description: "Add Done-to-Open reopen action preserving related data."
+          - task_id: "T023"
+            description: "Test reopen and unchanged-merged-poll behavior."
+        notes: ""
+  - phase_id: "Phase-7"
+    phase_name: "Verification and documentation"
+    items:
+      - item_id: "7.1"
+        description: "Cover workflow behavior and compatibility"
+        tasks:
+          - task_id: "T024"
+            description: "Run focused tests and bun run check."
+          - task_id: "T025"
+            description: "Update development workflow documentation."
+          - task_id: "T026"
+            description: "Perform read-only Desktop smoke check."
+        notes: ""
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-017", "REQ-018"]
+    tasks: ["T001", "T002"]
+    full_trace: "REQ-017,REQ-018 -> Phase-1.1 -> T001,T002"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-001", "REQ-004", "REQ-007", "REQ-014", "REQ-016"]
+    tasks: ["T003", "T004", "T005"]
+    full_trace: "REQ-001,REQ-004,REQ-007,REQ-014,REQ-016 -> Phase-2.1 -> T003,T004,T005"
+  - plan_item: "2.2"
+    source_requirements: ["REQ-003", "REQ-005", "REQ-006", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-015"]
+    tasks: ["T006", "T007"]
+    full_trace: "REQ-003,REQ-005,REQ-006,REQ-009,REQ-010,REQ-011,REQ-012,REQ-013,REQ-015 -> Phase-2.2 -> T006,T007"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-002"]
+    tasks: ["T008", "T009"]
+    full_trace: "REQ-002 -> Phase-3.1 -> T008,T009"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-018"]
+    tasks: ["T010", "T011", "T014"]
+    full_trace: "REQ-003,REQ-004,REQ-005,REQ-006,REQ-018 -> Phase-4.1 -> T010,T011,T014"
+  - plan_item: "4.2"
+    source_requirements: ["REQ-001", "REQ-003", "REQ-004", "REQ-005", "REQ-006"]
+    tasks: ["T012", "T013", "T014"]
+    full_trace: "REQ-001,REQ-003,REQ-004,REQ-005,REQ-006 -> Phase-4.2 -> T012,T013,T014"
+  - plan_item: "5.1"
+    source_requirements: ["REQ-007", "REQ-017"]
+    tasks: ["T015", "T016", "T021"]
+    full_trace: "REQ-007,REQ-017 -> Phase-5.1 -> T015,T016,T021"
+  - plan_item: "5.2"
+    source_requirements: ["REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013"]
+    tasks: ["T017", "T018", "T020"]
+    full_trace: "REQ-008,REQ-009,REQ-010,REQ-011,REQ-012,REQ-013 -> Phase-5.2 -> T017,T018,T020"
+  - plan_item: "5.3"
+    source_requirements: ["REQ-007", "REQ-014", "REQ-017"]
+    tasks: ["T019", "T021"]
+    full_trace: "REQ-007,REQ-014,REQ-017 -> Phase-5.3 -> T019,T021"
+  - plan_item: "6.1"
+    source_requirements: ["REQ-013", "REQ-015"]
+    tasks: ["T022", "T023"]
+    full_trace: "REQ-013,REQ-015 -> Phase-6.1 -> T022,T023"
+  - plan_item: "7.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016", "REQ-017", "REQ-018"]
+    tasks: ["T024", "T025", "T026"]
+    full_trace: "REQ-001..REQ-018 -> Phase-7.1 -> T024,T025,T026"
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

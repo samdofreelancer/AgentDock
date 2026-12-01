@@ -83,6 +83,7 @@ export function deleteColumn(board: typeof BoardSchema.Type, id: string, destina
   if (!board.columns.some((column) => column.id === id) || board.columns.length <= 1) return board
   const hasTasks = board.cards.some((card) => card.status === id)
   if (hasTasks && (!destination || destination === id || !board.columns.some((column) => column.id === destination))) return board
+  if (id === "open" && destination === "progress" && hasTasks) return board
   return { columns: board.columns.filter((column) => column.id !== id), cards: board.cards.map((card) => card.status === id ? { ...card, status: destination! } : card) }
 }
 export const BoardViewSchema = Schema.Struct({
@@ -113,8 +114,9 @@ export function matchesTask(task: Task, query: string, label: string, project = 
     `${task.title} ${task.description} ${task.labels}`.toLowerCase().includes(query.trim().toLowerCase())
 }
 
-export function moveCard<T extends Task>(cards: readonly T[], id: string, status: Status, index?: number): T[] {
+export function moveCard<T extends Task>(cards: readonly T[], id: string, status: Status, index?: number, options: { startedSession?: boolean } = {}): T[] {
   const card = cards.find((item) => item.id === id)
+  if (card?.status === "open" && status === "progress" && !options.startedSession) return [...cards]
   if (!card || (card.status === status && index === undefined)) return [...cards]
   const remaining = cards.filter((item) => item.id !== id)
   const destination = remaining.filter((item) => item.status === status)

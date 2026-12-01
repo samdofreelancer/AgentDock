@@ -63,7 +63,7 @@ export function TaskDetail(props: {
     <div class="sc-detail-body">
       <div class="sc-detail-summary">
         <div class="sc-detail-title"><h2>{props.task.title}</h2><div class="sc-actions"><ui.Tooltip value="Edit task"><ui.IconButton icon="edit" label="Edit task" variant="ghost" onClick={props.edit} /></ui.Tooltip><span class="sc-detail-remove"><ui.Tooltip value="Delete task"><ui.IconButton icon="trash" label="Delete task" variant="ghost" onClick={props.remove} /></ui.Tooltip></span></div></div>
-        <div class="sc-detail-meta"><ui.Menu label={props.columns.find((column) => column.id === props.task.status)?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, disabled: column.id === props.task.status, onSelect: () => props.move(column.id) }))} />
+        <div class="sc-detail-meta"><ui.Menu label={props.columns.find((column) => column.id === props.task.status)?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, disabled: column.id === props.task.status || (props.task.status === "open" && column.id === "progress"), onSelect: () => props.move(column.id) }))} />
           <div class="sc-task-labels"><For each={taskLabels(props.task.labels)}>{(label) => <span>{label}</span>}</For></div>
         </div>
         <div class="sc-detail-info">
@@ -72,7 +72,7 @@ export function TaskDetail(props: {
         </div>
       </div>
       <section class="sc-detail-section"><h3>Description</h3><Show when={props.task.description} fallback={<p>No description yet. Edit the task to add context.</p>}><TaskMarkdown text={props.task.description} update={(description) => props.update({ description })} /></Show></section>
-      <section class="sc-detail-section"><h3>Linked sessions</h3><p>Start a new session with this task, or link the current session. Task status stays manual.</p>
+      <section class="sc-detail-section"><h3>Linked sessions</h3><p>Start a new session to move this task from Open to In progress, or link the current session without changing its status.</p>
         <For each={linked()}>{(link) => <div class="sc-linked-session">
           <ui.Tooltip value={`Open session: ${linkedTitle(link)}`}><ui.Button size="small" icon="arrow-up-right" aria-label={`Open session: ${linkedTitle(link)}`} onClick={() => {
             ctx.tabs.open(link, { focus: true })

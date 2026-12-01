@@ -31,6 +31,7 @@ test("create uses defaults, validates fields, and round-trips through persistenc
   assert.equal(result.title, "Fix bug")
   assert.equal(result.status, "open")
   assert.equal(result.position, 0)
+  assert.throws(() => run(original, "create", { title: "bypass", column_id: "progress" }), /must be created in Open/)
   assert.equal("position" in board.cards[0], false)
   assert.equal(result.session, "")
   const encoded = Schema.encodeSync(BoardSchema)(board)
@@ -71,6 +72,7 @@ test("move uses zero-based final positions, shifts other cards, and appends when
   assert.deepEqual(ids(board, "done"), ["d", "b"])
   board = run(board, "move", { task_id: "b", column_id: "progress" }).board
   assert.deepEqual(ids(board, "progress"), ["b"])
+  assert.throws(() => run(board, "move", { task_id: "a", column_id: "progress" }), /only by starting a new session/)
   assert.deepEqual(ids(original, "open"), ["a", "b", "c"])
   for (const position of [-1, 0.5, "0", NaN, Infinity]) assert.throws(() => run(board, "move", { task_id: "a", position }), /position/)
   assert.throws(() => run(board, "move", { task_id: "a", column_id: "missing" }), /Unknown column/)

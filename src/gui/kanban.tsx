@@ -146,6 +146,11 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
     if (!event.canceled && event.operation.target && dragBoard === board() && destination && id) {
       board().update((draft) => {
         if (!draft.columns.some((column) => column.id === destination.status)) return
+        const moving = draft.cards.find((item) => item.id === id)
+        if (moving?.status === "open" && destination.status === "progress") {
+          ctx.toast.show({ title: "Start a session first", description: "Tasks can move from Open to In progress only by starting a new session.", variant: "default" })
+          return
+        }
         const others = draft.cards.filter((item) => item.id !== id && item.status === destination.status)
         const anchor = others.findIndex((item) => item.id === destination.anchor)
         const index = anchor < 0 ? others.length : anchor + Number(destination.after)
@@ -302,6 +307,10 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
               if (state.existing) {
                 const current = draft.cards.find((card) => card.id === id)
                 if (!current) return
+                if (current.status === "open" && fields.status === "progress") {
+                  ctx.toast.show({ title: "Start a session first", description: "Tasks can move from Open to In progress only by starting a new session.", variant: "default" })
+                  return
+                }
                 if (current.status !== fields.status) draft.cards = moveCard(draft.cards, id, fields.status)
                 Object.assign(draft.cards.find((card) => card.id === id)!, fields, { updatedAt: Date.now() })
               } else draft.cards.push({ ...fields, id, session: "", sessions: [], updatedAt: Date.now() })
@@ -431,10 +440,11 @@ function BoardNameEditor(props: { name: string; cancel(): void; save(name: strin
 function ColumnDelete(props: { column: Column; columns: readonly Column[]; count: number; cancel(): void; remove(destination?: string): void }) {
   const ui = usePlugin().ui
   const others = () => props.columns.filter((column) => column.id !== props.column.id)
-  const [destination, setDestination] = createSignal(others()[0]?.id)
+  const destinations = () => others().filter((column) => !(props.column.id === "open" && column.id === "progress"))
+  const [destination, setDestination] = createSignal(destinations()[0]?.id)
   return <div class="sc-task-editor">
     <p>{props.count ? `${props.count} task${props.count === 1 ? "" : "s"} will be moved to another column. No tasks will be deleted.` : "This column is empty. Tasks will not be deleted."}</p>
-    <Show when={props.count}><div class="sc-editor-field"><span>Move tasks to</span><ui.Menu label={others().find((column) => column.id === destination())?.title ?? "Choose column"} trigger="button" items={others().map((column) => ({ label: column.title, onSelect: () => setDestination(column.id) }))} /></div></Show>
-    <div class="sc-editor-actions"><ui.Button onClick={props.cancel}>Cancel</ui.Button><ui.Button variant="danger" disabled={!others().length || (!!props.count && !destination())} onClick={() => props.remove(destination())}>Delete column</ui.Button></div>
+    <Show when={props.count}><div class="sc-editor-field"><span>Move tasks to</span><ui.Menu label={destinations().find((column) => column.id === destination())?.title ?? "Choose column"} trigger="button" items={destinations().map((column) => ({ label: column.title, onSelect: () => setDestination(column.id) }))} /></div></Show>
+    <div class="sc-editor-actions"><ui.Button onClick={props.cancel}>Cancel</ui.Button><ui.Button variant="danger" disabled={!destinations().length || (!!props.count && !destination())} onClick={() => props.remove(destination())}>Delete column</ui.Button></div>
   </div>
 }

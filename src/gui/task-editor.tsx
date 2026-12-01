@@ -12,7 +12,7 @@ export function TaskEditor(props: { existing?: Task; initialTitle?: string; desc
   const description = () => props.description?.value ?? localDescription()
   const generating = () => props.description?.loading ?? false
   const [labels, setLabels] = createSignal(props.existing?.labels ?? "")
-  const [status, setStatus] = createSignal(props.existing?.status ?? props.status)
+  const [status, setStatus] = createSignal(props.existing?.status ?? (props.status === "progress" ? "open" : props.status))
   const [project, setProject] = createSignal<TaskProject | undefined>(props.existing ? props.existing.project : props.project)
   const [preview, setPreview] = createSignal(false)
   return <form class="sc-task-editor" onSubmit={(event) => {
@@ -20,7 +20,7 @@ export function TaskEditor(props: { existing?: Task; initialTitle?: string; desc
     if (title().trim() && !generating()) props.save({ title: title().trim(), description: description().trim(), labels: labels().trim(), status: status(), project: project() })
   }}>
     <div class="sc-editor-field"><span>Title</span><ui.TextInput class="sc-kanban-input" label="Title" value={title()} onInput={setTitle} placeholder="What needs to be done?" autofocus /></div>
-    <div class="sc-editor-field"><span>Status</span><ui.Menu label={props.columns.find((column) => column.id === status())?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, onSelect: () => setStatus(column.id) }))} /></div>
+    <div class="sc-editor-field"><span>Status</span><ui.Menu label={props.columns.find((column) => column.id === status())?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, disabled: column.id === "progress" && (!props.existing || props.existing.status === "open"), onSelect: () => setStatus(column.id) }))} /></div>
     <div class="sc-editor-field"><span>Project</span><ui.Menu label={project() ? projectTitle(project()!) : "No project"} trigger="button" items={[
       { label: "No project", onSelect: () => setProject(undefined) },
       ...props.projects.map((item) => ({ label: projectTitle(item), onSelect: () => setProject(item) })),
