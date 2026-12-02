@@ -1,0 +1,165 @@
+metadata:
+  generated: "2026-12-01"
+  source_spec: "specs/001-board-task-workflow/spec.md"
+  target_plan: "specs/001-board-task-workflow/plan.md"
+
+summary:
+  total_requirements: 18
+  covered_requirements: 18
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Five progress columns; Action Required is a blocker overlay"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Foundational workflow model and migration"
+      items: [{ item_id: "2.1", description: "Extend persisted task and progress-column schemas" }, { item_id: "4.2", description: "Expose pending requests without a dedicated column" }, { item_id: "8.1", description: "Replace legacy Action Required column with blocker overlay" }]
+    notes: ""
+  - req_id: "REQ-002"
+    req_description: "Start session moves Open task after successful linking"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User Story 1"
+      items: [{ item_id: "3.1", description: "Move tasks after a successful board-started session" }]
+    notes: ""
+  - req_id: "REQ-003"
+    req_description: "Explicit human requests create blockers without changing progress"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/4"
+      phase_name: "Foundational model and User Story 2"
+      items: [{ item_id: "2.2", description: "Add pure workflow transition helpers" }, { item_id: "4.1", description: "Record explicit requests and resolutions" }, { item_id: "4.2", description: "Expose pending requests without a dedicated column" }, { item_id: "8.1", description: "Replace legacy Action Required column with blocker overlay" }]
+    notes: ""
+  - req_id: "REQ-004"
+    req_description: "Typed Permission/Decision request context"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/4"
+      phase_name: "Foundational model and User Story 2"
+      items: [{ item_id: "2.1", description: "Extend task schema" }, { item_id: "4.1", description: "Record explicit requests" }, { item_id: "4.2", description: "Expose request type/context" }]
+    notes: ""
+  - req_id: "REQ-005"
+    req_description: "Keep blocker active without changing task progress until all requests resolve"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/4"
+      phase_name: "Foundational model and User Story 2"
+      items: [{ item_id: "2.2", description: "Add request aggregation helpers" }, { item_id: "4.1", description: "Record multi-session requests" }, { item_id: "4.2", description: "Show unresolved requests" }, { item_id: "8.1", description: "Preserve task progress while blocked" }]
+    notes: ""
+  - req_id: "REQ-006"
+    req_description: "Clear blocker after full resolution while preserving task progress"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/4"
+      phase_name: "Foundational model and User Story 2"
+      items: [{ item_id: "2.2", description: "Add resolution transition helper" }, { item_id: "4.1", description: "Record request resolutions" }, { item_id: "8.1", description: "Preserve progress during request resolution" }]
+    notes: ""
+  - req_id: "REQ-007"
+    req_description: "Explicit primary PR reference visible in task details"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.1", description: "Add optional PR task fields" }, { item_id: "5.1", description: "Link a primary PR" }, { item_id: "5.3", description: "Display PR state" }]
+    notes: ""
+  - req_id: "REQ-008"
+    req_description: "Periodic GitHub PR synchronization without webhooks"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "User Story 3"
+      items: [{ item_id: "5.2", description: "Poll GitHub and apply lifecycle transitions" }]
+    notes: ""
+  - req_id: "REQ-009"
+    req_description: "Draft remains out of Review; ready PR enters Review"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.2", description: "Add PR transition helpers" }, { item_id: "5.2", description: "Poll and apply PR transitions" }]
+    notes: ""
+  - req_id: "REQ-010"
+    req_description: "Latest submitted review per reviewer determines current review"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.2", description: "Add review aggregation helper" }, { item_id: "5.2", description: "Poll and apply review transitions" }]
+    notes: ""
+  - req_id: "REQ-011"
+    req_description: "Qualifying approval enters Waiting Merge"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.2", description: "Add approval transition helper" }, { item_id: "5.2", description: "Poll and apply approval transition" }]
+    notes: ""
+  - req_id: "REQ-012"
+    req_description: "Only merged PR moves task to Done"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.2", description: "Distinguish merged and closed PR" }, { item_id: "5.2", description: "Poll merge state" }]
+    notes: ""
+  - req_id: "REQ-013"
+    req_description: "Unchanged polling does not undo manual moves"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5/6"
+      phase_name: "Foundational model, User Story 3, and User Story 4"
+      items: [{ item_id: "2.2", description: "Track transition provenance" }, { item_id: "5.2", description: "Apply only relevant new state" }, { item_id: "6.1", description: "Preserve manual reopen" }]
+    notes: ""
+  - req_id: "REQ-014"
+    req_description: "Show last sync, errors, and retain known PR state"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/5"
+      phase_name: "Foundational model and User Story 3"
+      items: [{ item_id: "2.1", description: "Add sync metadata fields" }, { item_id: "5.3", description: "Display sync freshness and errors" }]
+    notes: ""
+  - req_id: "REQ-015"
+    req_description: "Reopen Done task to Open retaining linked data"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-2/6"
+      phase_name: "Foundational model and User Story 4"
+      items: [{ item_id: "2.2", description: "Add reopen transition helper" }, { item_id: "6.1", description: "Add reopen UI and preserve state" }]
+    notes: ""
+  - req_id: "REQ-016"
+    req_description: "Preserve existing data/custom columns and migrate legacy Action Required tasks"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Foundational workflow model and migration"
+      items: [{ item_id: "2.1", description: "Extend schemas and migrate workflow fields" }, { item_id: "8.1", description: "Map legacy Action Required tasks to In progress" }]
+    notes: ""
+  - req_id: "REQ-017"
+    req_description: "Do not persist credentials; use existing authenticated source where available"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1/5"
+      phase_name: "Feasibility and User Story 3"
+      items: [{ item_id: "1.1", description: "Confirm integration surfaces" }, { item_id: "5.1", description: "Link PR without task credentials" }, { item_id: "5.3", description: "Report inaccessible private PRs" }]
+    notes: "Credential source is an implementation feasibility check, not a reason to block public PR support."
+  - req_id: "REQ-018"
+    req_description: "Use explicit request action if host request events are unavailable"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1/4"
+      phase_name: "Feasibility and User Story 2"
+      items: [{ item_id: "1.1", description: "Verify host events and choose fallback" }, { item_id: "4.1", description: "Implement explicit operation when required" }]
+    notes: ""
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Read-only Desktop reload verification remains pending in T026."

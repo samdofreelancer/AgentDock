@@ -25,5 +25,9 @@ export const BoardBridge = Rpc.define({
       },
     },
     complete: { input: { type: "object", properties: { clientID: { type: "string" }, id: { type: "string" }, result: {}, error: { type: "string" } }, required: ["clientID", "id"], additionalProperties: false }, output: { type: "null" } },
+    github: {
+      input: { type: "object", properties: { owner: { type: "string", minLength: 1, maxLength: 100 }, repo: { type: "string", minLength: 1, maxLength: 100 }, number: { type: "integer", minimum: 1 } }, required: ["owner", "repo", "number"], additionalProperties: false },
+      output: { type: "object", properties: { state: { type: "string", enum: ["open", "closed"] }, draft: { type: "boolean" }, merged: { type: "boolean" }, title: { type: "string" }, htmlUrl: { type: "string" }, updatedAt: { type: "string" }, reviews: { type: "array", items: { type: "object", properties: { reviewer: { type: "string" }, state: { type: "string" }, submittedAt: { type: "string" } }, required: ["reviewer", "state", "submittedAt"], additionalProperties: false } }, fingerprint: { type: "string" } }, required: ["state", "draft", "merged", "title", "htmlUrl", "updatedAt", "reviews", "fingerprint"], additionalProperties: false },
+    },
   },
 })

@@ -1,5 +1,5 @@
 import type { Context, MountedSession } from "@opencode/plugin/gui"
-import { taskPrompt, taskLinks, type Task } from "./kanban-model"
+import { taskPrompt, taskLinks, moveCard, type Task } from "./kanban-model"
 import type { BoardStore } from "./kanban-storage"
 import { sessionOrigin, type SessionModel } from "../session-model.ts"
 
@@ -19,7 +19,7 @@ export async function openBoardBesideSession(ctx: Context, serverID: string, ses
   ctx.toast.show({
     title: "Session opened without Board",
     description: "Open the Board from the session panel menu. OpenCode did not publish the new session tab in time.",
-    variant: "warning",
+    variant: "default",
   })
   return false
 }
@@ -63,7 +63,15 @@ export function sessionLauncher(ctx: Context, board: BoardStore) {
       const live = ctx.servers.get(serverID)
       if (!live?.connected) throw new Error("The session was linked, but the server disconnected before the task could be sent.")
       await live.data.session.prompt({ sessionID: info.id, text })
-      return { task_id: taskID, session_id: info.id, server: serverID, directory, model: session.model }
+      board.update((draft) => {
+        const current = draft.cards.find((item) => item.id === taskID)
+        if (!current || current.status !== "open") return
+        const index = draft.cards.filter((item) => item.status === "progress").length
+        draft.cards = moveCard(draft.cards, taskID, "progress", index, { startedSession: true })
+        const moved = draft.cards.find((item) => item.id === taskID)
+        if (moved) moved.updatedAt = Date.now()
+      })
+      return { task_id: taskID, session_id: info.id, server: serverID, directory, model: session.model, status: board.value?.cards.find((item) => item.id === taskID)?.status }
     } finally {
       creating.delete(key)
     }
@@ -73,12 +81,12 @@ export function sessionLauncher(ctx: Context, board: BoardStore) {
 export type SessionLauncher = ReturnType<typeof sessionLauncher>
 
 export function sessionStarter(ctx: Context, board: BoardStore, launch = sessionLauncher(ctx, board)) {
-  return async (session: MountedSession, task: Task) => {
+  return async (session: MountedSession, task: Task, selectedModel?: SessionModel) => {
     try {
       const source = ctx.servers.get(session.server.id)
       if (!source?.connected) throw new Error("The launching session's server is disconnected.")
       const origin = await sessionOrigin(source.client.session, session.id)
-      await launch({ server: session.server.id, ...origin }, task)
+      await launch({ server: session.server.id, ...origin, model: selectedModel ?? origin.model }, task)
     } catch (error) {
       ctx.toast.show({ title: "Could not start session", description: error instanceof Error ? error.message : String(error), variant: "error" })
     }

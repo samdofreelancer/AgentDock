@@ -1,26 +1,31 @@
 import { Show, createSignal, type JSX } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
-import { projectTitle, type Column, type Status, type Task, type TaskProject } from "./kanban-model"
+import { projectTitle, parseGitHubPRUrl, type Column, type Status, type Task, type TaskProject, type GitHubPR } from "./kanban-model"
 
-export type TaskFields = Pick<Task, "title" | "description" | "labels" | "status" | "project">
+export type TaskFields = Pick<Task, "title" | "description" | "labels" | "status" | "project"> & { githubPR?: GitHubPR }
 export type DescriptionInput = { readonly value: string; readonly loading: boolean; onInput(value: string): void }
 
 export function TaskEditor(props: { existing?: Task; initialTitle?: string; description?: DescriptionInput; columns: readonly Column[]; projects: readonly TaskProject[]; project?: TaskProject; status: Status; children?: JSX.Element; cancel(): void; save(fields: TaskFields): void }) {
-  const ui = usePlugin().ui
+  const ctx = usePlugin()
+  const ui = ctx.ui
   const [title, setTitle] = createSignal(props.existing?.title ?? props.initialTitle ?? "")
   const [localDescription, setDescription] = createSignal(props.existing?.description ?? "")
   const description = () => props.description?.value ?? localDescription()
   const generating = () => props.description?.loading ?? false
   const [labels, setLabels] = createSignal(props.existing?.labels ?? "")
-  const [status, setStatus] = createSignal(props.existing?.status ?? props.status)
+  const [prUrl, setPrUrl] = createSignal(props.existing?.githubPR?.url ?? "")
+  const [status, setStatus] = createSignal(props.existing?.status ?? (props.status === "progress" ? "open" : props.status))
   const [project, setProject] = createSignal<TaskProject | undefined>(props.existing ? props.existing.project : props.project)
   const [preview, setPreview] = createSignal(false)
   return <form class="sc-task-editor" onSubmit={(event) => {
     event.preventDefault()
-    if (title().trim() && !generating()) props.save({ title: title().trim(), description: description().trim(), labels: labels().trim(), status: status(), project: project() })
+    if (title().trim() && !generating()) {
+      try { props.save({ title: title().trim(), description: description().trim(), labels: labels().trim(), status: status(), project: project(), githubPR: prUrl().trim() ? parseGitHubPRUrl(prUrl()) : undefined }) }
+      catch (error) { ctx.toast.show({ title: "Invalid GitHub PR URL", description: error instanceof Error ? error.message : String(error), variant: "error" }) }
+    }
   }}>
     <div class="sc-editor-field"><span>Title</span><ui.TextInput class="sc-kanban-input" label="Title" value={title()} onInput={setTitle} placeholder="What needs to be done?" autofocus /></div>
-    <div class="sc-editor-field"><span>Status</span><ui.Menu label={props.columns.find((column) => column.id === status())?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, onSelect: () => setStatus(column.id) }))} /></div>
+    <div class="sc-editor-field"><span>Status</span><ui.Menu label={props.columns.find((column) => column.id === status())?.title ?? "Choose column"} trigger="button" items={props.columns.map((column) => ({ label: column.title, disabled: column.id === "progress" && (!props.existing || props.existing.status === "open"), onSelect: () => setStatus(column.id) }))} /></div>
     <div class="sc-editor-field"><span>Project</span><ui.Menu label={project() ? projectTitle(project()!) : "No project"} trigger="button" items={[
       { label: "No project", onSelect: () => setProject(undefined) },
       ...props.projects.map((item) => ({ label: projectTitle(item), onSelect: () => setProject(item) })),
@@ -29,6 +34,7 @@ export function TaskEditor(props: { existing?: Task; initialTitle?: string; desc
       <Show when={preview() && !generating()} fallback={<textarea aria-label="Description" aria-busy={generating()} disabled={generating()} value={description()} onInput={(event) => props.description ? props.description.onInput(event.currentTarget.value) : setDescription(event.currentTarget.value)} placeholder={generating() ? "Generating…" : "Context, acceptance criteria… Markdown and - [ ] checklists supported."} />}><div class="sc-markdown-preview"><Show when={description()} fallback={<p>Nothing to preview yet.</p>}><ui.Markdown text={description()} /></Show></div></Show>
     </div>
     <div class="sc-editor-field"><span>Labels</span><ui.TextInput class="sc-kanban-input" label="Labels" value={labels()} onInput={setLabels} placeholder="ui, bug, priority" /></div>
+    <div class="sc-editor-field"><span>GitHub pull request (optional)</span><ui.TextInput class="sc-kanban-input" label="GitHub pull request URL" value={prUrl()} onInput={setPrUrl} placeholder="https://github.com/owner/repo/pull/123" /></div>
     {props.children}
     <div class="sc-editor-actions"><ui.Button type="button" onClick={props.cancel}>Cancel</ui.Button><ui.Button type="submit" variant="contrast" disabled={generating() || !title().trim() || !props.columns.some((column) => column.id === status())}>Save task</ui.Button></div>
   </form>

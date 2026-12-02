@@ -54,8 +54,35 @@ test("opening an existing board migrates Backlog and Ready tasks into Open", () 
   }
   createRoot((dispose) => {
     const board = globalBoard(host(legacy))
-    assert.deepEqual(board.value.columns.map((column) => column.id), ["open", "progress"])
+    assert.deepEqual(board.value.columns.map((column) => column.id), ["open", "progress", "review", "waiting-merge", "done"])
     assert.deepEqual(board.value.cards.map((task) => task.status), ["open", "open"])
+    dispose()
+  })
+})
+
+test("opening a legacy Action Required board removes that column and preserves blockers and custom data", () => {
+  const legacy = {
+    columns: [
+      { id: "open", title: "Open", color: "blue" },
+      { id: "progress", title: "In progress", color: "amber" },
+      { id: "action-required", title: "Action Required", color: "red" },
+      { id: "review", title: "Review", color: "purple" },
+      { id: "waiting-merge", title: "Waiting Merge", color: "amber" },
+      { id: "done", title: "Done", color: "green" },
+      { id: "custom", title: "Custom", color: "gray" },
+    ],
+    cards: [
+      { id: "blocked", title: "Blocked", description: "keep", labels: "", status: "action-required", session: "s1", requests: [{ id: "p1", sessionID: "s1", type: "permission", title: "Allow write", context: "file", createdAt: 1 }] },
+      { id: "custom-task", title: "Custom task", description: "", labels: "", status: "custom", session: "" },
+    ],
+  }
+  createRoot((dispose) => {
+    const board = globalBoard(host(legacy))
+    assert.deepEqual(board.value.columns.map((column) => column.id), ["open", "progress", "review", "waiting-merge", "done", "custom"])
+    assert.deepEqual(board.value.cards.map((task) => task.status), ["progress", "custom"])
+    assert.deepEqual(board.value.cards.map((task) => task.id), ["blocked", "custom-task"])
+    assert.deepEqual(board.value.cards[0].requests, legacy.cards[0].requests)
+    assert.equal(board.value.cards[0].session, "s1")
     dispose()
   })
 })

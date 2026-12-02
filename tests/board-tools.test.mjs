@@ -9,7 +9,7 @@ const run = (board, operation, input = {}, server = "sidecar") => applyBoardRequ
 const ids = (board, status) => board.cards.filter((card) => card.status === status).map((card) => card.id)
 
 test("tool set includes task removal but no separate checklist or column management", () => {
-  assert.deepEqual(Object.keys(toolSchemas), ["list", "get", "create", "update", "move", "link_session", "start_session", "remove", "wait"])
+  assert.deepEqual(Object.keys(toolSchemas), ["list", "get", "create", "update", "move", "link_session", "start_session", "remove", "wait", "request_add", "request_resolve", "link_pr", "unlink_pr", "reopen", "request_event"])
 })
 
 test("list combines filters and returns column/priority order without full descriptions", () => {
@@ -31,6 +31,7 @@ test("create uses defaults, validates fields, and round-trips through persistenc
   assert.equal(result.title, "Fix bug")
   assert.equal(result.status, "open")
   assert.equal(result.position, 0)
+  assert.throws(() => run(original, "create", { title: "bypass", column_id: "progress" }), /must be created in Open/)
   assert.equal("position" in board.cards[0], false)
   assert.equal(result.session, "")
   const encoded = Schema.encodeSync(BoardSchema)(board)
@@ -71,6 +72,7 @@ test("move uses zero-based final positions, shifts other cards, and appends when
   assert.deepEqual(ids(board, "done"), ["d", "b"])
   board = run(board, "move", { task_id: "b", column_id: "progress" }).board
   assert.deepEqual(ids(board, "progress"), ["b"])
+  assert.throws(() => run(board, "move", { task_id: "a", column_id: "progress" }), /only by starting a new session/)
   assert.deepEqual(ids(original, "open"), ["a", "b", "c"])
   for (const position of [-1, 0.5, "0", NaN, Infinity]) assert.throws(() => run(board, "move", { task_id: "a", position }), /position/)
   assert.throws(() => run(board, "move", { task_id: "a", column_id: "missing" }), /Unknown column/)
@@ -100,6 +102,61 @@ test("unlink targets a specific session/server without disturbing other links, i
   assert.equal(original.cards[0].links.length, 2)
   assert.equal(original.cards[0].session, "legacy")
   for (const bad of [{ session_id: "" }, { server: "" }, { session_id: 5 }, { server: null }]) assert.throws(() => run(board, "link_session", { ...input, ...bad }), /Invalid/)
+})
+
+test("explicit Permission and Decision requests aggregate across linked sessions and resolve independently", () => {
+  const original = { ...initialBoard(), cards: [{ ...card("a", "progress"), session: "session-one", links: [{ id: "session-two", server: "sidecar" }] }] }
+  let board = run(original, "request_add", { task_id: "a", request_type: "permission", title: "Shell access", context: "npm test" }).board
+  const permission = board.cards[0].requests[0]
+  assert.equal(board.cards[0].status, "progress")
+  board = run(board, "request_add", { task_id: "a", session_id: "session-two", request_id: "decision-1", request_type: "decision", title: "Choose target" }).board
+  assert.equal(board.cards[0].requests.length, 2)
+  board = run(board, "request_resolve", { task_id: "a", request_id: permission.id }).board
+  assert.equal(board.cards[0].status, "progress")
+  board = run(board, "move", { task_id: "a", column_id: "review" }).board
+  assert.equal(board.cards[0].status, "review")
+  board = run(board, "request_resolve", { task_id: "a", request_id: "decision-1" }).board
+  assert.equal(board.cards[0].status, "review")
+  assert.throws(() => run(board, "request_add", { task_id: "a", session_id: "not-linked", request_type: "permission", title: "Invalid" }), /linked to this task/)
+  assert.throws(() => run(board, "request_resolve", { task_id: "a", request_id: "missing" }), /Unknown pending request/)
+})
+
+test("explicit host permission/form events attach and resolve requests by linked session", () => {
+  const original = { ...initialBoard(), cards: [{ ...card("a", "progress"), links: [{ id: "session-one", server: "sidecar" }] }] }
+  let board = run(original, "request_event", { action: "asked", request_id: "permission:p1", session_id: "session-one", request_type: "permission", title: "file write", context: "/tmp/a" }).board
+  assert.equal(board.cards[0].status, "progress")
+  assert.equal(board.cards[0].requests[0].source, "host")
+  assert.throws(() => run(board, "request_resolve", { task_id: "a", request_id: "permission:p1" }), /Answer this host request/)
+  board = run(board, "request_event", { action: "asked", request_id: "form:f1", session_id: "session-one", request_type: "decision", title: "Choose deploy" }).board
+  assert.equal(board.cards[0].requests.length, 2)
+  board = run(board, "request_event", { action: "resolved", request_id: "permission:p1", session_id: "session-one" }).board
+  assert.equal(board.cards[0].status, "progress")
+  board = run(board, "request_event", { action: "resolved", request_id: "form:f1", session_id: "session-one" }).board
+  assert.equal(board.cards[0].status, "progress")
+  assert.equal(run(original, "request_event", { action: "asked", request_id: "unlinked", session_id: "other", request_type: "decision" }).result.applied, false)
+})
+
+test("GitHub PR link/unlink validates identity and does not persist credentials", () => {
+  const original = { ...initialBoard(), cards: [card("a")] }
+  let board = run(original, "link_pr", { task_id: "a", url: "https://github.com/acme/app/pull/42" }).board
+  assert.deepEqual(board.cards[0].githubPR, { url: "https://github.com/acme/app/pull/42", owner: "acme", repo: "app", number: 42 })
+  assert.equal(JSON.stringify(board.cards[0]).includes("token"), false)
+  assert.throws(() => run(board, "link_pr", { task_id: "a", url: "https://github.com/acme/app/issues/42" }), /PR URL/)
+  board = run(board, "unlink_pr", { task_id: "a" }).board
+  assert.equal(board.cards[0].githubPR, undefined)
+  assert.equal(board.cards[0].githubSync, undefined)
+})
+
+test("reopen only accepts Done and preserves task/session/PR metadata", () => {
+  const task = { ...card("a", "done"), description: "keep me", links: [{ id: "s1", server: "sidecar" }], githubPR: { url: "https://github.com/acme/app/pull/42", owner: "acme", repo: "app", number: 42 }, githubSync: { snapshot: { state: "closed", draft: false, merged: true, title: "Merged", htmlUrl: "https://github.com/acme/app/pull/42", updatedAt: "now", reviews: [], fingerprint: "merged" } } }
+  const board = { ...initialBoard(), cards: [task] }
+  const reopened = run(board, "reopen", { task_id: "a" }).board.cards[0]
+  assert.equal(reopened.status, "open")
+  assert.equal(reopened.description, "keep me")
+  assert.deepEqual(reopened.links, task.links)
+  assert.deepEqual(reopened.githubPR, task.githubPR)
+  assert.equal(reopened.githubSync.manualOverrideFingerprint, "merged")
+  assert.throws(() => run({ ...board, cards: [{ ...task, status: "progress" }] }, "reopen", { task_id: "a" }), /Only Done/)
 })
 
 test("remove deletes only the selected task and its links, leaving columns and other tasks unchanged", () => {

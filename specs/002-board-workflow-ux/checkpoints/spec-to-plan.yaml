@@ -1,0 +1,156 @@
+metadata:
+  generated: "2026-12-01"
+  source_spec: "specs/002-board-workflow-ux/spec.md"
+  target_plan: "specs/002-board-workflow-ux/plan.md"
+
+summary:
+  total_requirements: 17
+  covered_requirements: 17
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "High-information cards separately show task/session/PR state"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "User Story 1"
+      items: [{ item_id: "2.1", description: "Render distinct task/session/PR state on cards" }]
+    notes: ""
+  - req_id: "REQ-002"
+    req_description: "Accurately represent linked-session state"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "User Story 1"
+      items: [{ item_id: "2.1", description: "Render distinct task/session/PR state on cards" }]
+    notes: ""
+  - req_id: "REQ-003"
+    req_description: "Distinguish PR lifecycle and sync health"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2/4"
+      phase_name: "User Stories 1 and 3"
+      items: [{ item_id: "2.1", description: "Render PR state" }, { item_id: "4.2", description: "Render PR/sync details" }]
+    notes: ""
+  - req_id: "REQ-004"
+    req_description: "Show blocker type/count/context while preserving task progress"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User Story 2"
+      items: [{ item_id: "3.1", description: "Show pending request summaries and details" }]
+    notes: ""
+  - req_id: "REQ-005"
+    req_description: "Expose each pending request and linked session in details and make task reachable"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User Story 2"
+      items: [{ item_id: "3.1", description: "Show pending request summaries and details" }]
+    notes: ""
+  - req_id: "REQ-006"
+    req_description: "Provide event attribution when known without fabrication"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1/4"
+      phase_name: "Activity model and User Story 3"
+      items: [{ item_id: "1.2", description: "Add typed bounded activity" }, { item_id: "4.1", description: "Attribute workflow changes" }]
+    notes: ""
+  - req_id: "REQ-007"
+    req_description: "Show latest activity summary on cards"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User Story 3"
+      items: [{ item_id: "4.1", description: "Summarize latest activity" }]
+    notes: ""
+  - req_id: "REQ-008"
+    req_description: "Show a newest-first timeline capped at 20 events"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1/4"
+      phase_name: "Activity model and User Story 3"
+      items: [{ item_id: "1.2", description: "Bound activity to 20 events" }, { item_id: "4.2", description: "Render timeline" }]
+    notes: ""
+  - req_id: "REQ-009"
+    req_description: "Record structured context needed for activity UX"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1/4"
+      phase_name: "Integration and User Story 3"
+      items: [{ item_id: "1.1", description: "Map Spec 001 fields" }, { item_id: "1.2", description: "Add missing activity data" }, { item_id: "4.1", description: "Capture missing provenance" }]
+    notes: ""
+  - req_id: "REQ-010"
+    req_description: "Separate task and PR status with sync health"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User Story 3"
+      items: [{ item_id: "4.2", description: "Render PR state, freshness, and sync errors" }]
+    notes: ""
+  - req_id: "REQ-011"
+    req_description: "Show accurate session start success/failure outcomes"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "User Story 4"
+      items: [{ item_id: "5.1", description: "Present precise session-start outcomes" }]
+    notes: ""
+  - req_id: "REQ-012"
+    req_description: "Keep cards responsive without hiding controls"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-6"
+      phase_name: "User Story 5"
+      items: [{ item_id: "6.1", description: "Make rich cards responsive and accessible" }]
+    notes: ""
+  - req_id: "REQ-013"
+    req_description: "Accessible textual status and controls without hover"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-6"
+      phase_name: "User Story 5"
+      items: [{ item_id: "6.1", description: "Make rich cards responsive and accessible" }]
+    notes: ""
+  - req_id: "REQ-014"
+    req_description: "Truncate long card values while retaining full accessible values"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-6"
+      phase_name: "User Story 5"
+      items: [{ item_id: "6.1", description: "Make rich cards responsive and accessible" }]
+    notes: ""
+  - req_id: "REQ-015"
+    req_description: "Preserve existing board interactions"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-6/7"
+      phase_name: "User Story 5 and Verification"
+      items: [{ item_id: "6.1", description: "Preserve current interaction patterns" }, { item_id: "7.1", description: "Verify board behavior" }]
+    notes: ""
+  - req_id: "REQ-016"
+    req_description: "Retain only the 20 most recent workflow events"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundational activity model"
+      items: [{ item_id: "1.2", description: "Add bounded workflow activity data and helpers" }]
+    notes: ""
+  - req_id: "REQ-017"
+    req_description: "Provide Action Required inbox and task/session navigation"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-8"
+      phase_name: "Action Required inbox navigation"
+      items: [{ item_id: "8.1", description: "Open, filter, and navigate individual pending requests" }]
+    notes: "Review in session focuses the pending request when host-supported; otherwise it opens the linked session without answering."
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

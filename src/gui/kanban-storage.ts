@@ -8,7 +8,7 @@ export function globalBoard(ctx: Pick<Context, "storage">) {
     scope: "global",
     from: "plugin.opencode-desktop-showcase.kanban-v2",
   })
-  createEffect(() => {
+  const migrate = () => {
     if (!board.ready() || !board.value) return
     const normalized = normalizeOpenColumn(board.value)
     if (normalized !== board.value) board.update((draft) => {
@@ -17,9 +17,13 @@ export function globalBoard(ctx: Pick<Context, "storage">) {
         ...card,
         sessions: card.sessions ? [...card.sessions] : undefined,
         links: card.links?.map((link) => ({ ...link })),
+        requests: card.requests?.map((request) => ({ ...request })),
+        githubSync: card.githubSync ? { ...card.githubSync, snapshot: card.githubSync.snapshot ? { ...card.githubSync.snapshot, reviews: card.githubSync.snapshot.reviews.map((review) => ({ ...review })) } : undefined } : undefined,
       }))
     })
-  })
+  }
+  migrate()
+  createEffect(migrate)
   return board
 }
 export type BoardStore = ReturnType<typeof globalBoard>
