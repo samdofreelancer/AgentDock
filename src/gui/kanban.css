@@ -12,13 +12,14 @@
 .sc-kanban-ui h3:not(:where([data-component="markdown"] *)) { font-size: 12px; font-weight: 500; line-height: 20px; }
 .sc-kanban-ui :is(p, small):not(:where([data-component="markdown"] *)) { color: var(--v2-text-text-muted); opacity: 1; font-size: 12px; line-height: 20px; }
 .sc-kanban-ui .sc-kanban-input { width: 100%; min-width: 0; }
-.sc-root .sc-board-header { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0; overflow-x: auto; padding: 2px; }
+.sc-root .sc-board-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0; overflow: visible; padding: 2px; }
 .sc-root .sc-board-header > :not(.sc-board-filter) { flex-shrink: 0; }
 .sc-root .sc-board-heading { display: flex; align-items: center; gap: 4px; }
-.sc-root .sc-action-inbox-trigger { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 6px 9px; border: 1px solid var(--v2-border-border-muted); border-radius: 6px; background: var(--v2-background-bg-layer-01); color: var(--v2-text-text-base); font: inherit; font-size: 12px; cursor: pointer; }
+.sc-root .sc-action-inbox-anchor { position: relative; display: inline-flex; flex-shrink: 0; }
+.sc-root .sc-action-inbox-trigger { position: relative; display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 1px solid var(--v2-border-border-muted); border-radius: 8px; background: var(--v2-background-bg-layer-01); color: var(--v2-text-text-base); cursor: pointer; }
 .sc-root .sc-action-inbox-trigger[aria-expanded="true"] { border-color: var(--v2-border-border-focus); }
-.sc-root .sc-action-inbox-count { display: inline-flex; min-width: 19px; height: 19px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; color: var(--v2-state-fg-danger); background: color-mix(in srgb, var(--v2-state-fg-danger) 12%, transparent); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.sc-root .sc-action-inbox { position: absolute; z-index: 5; top: 58px; right: 16px; width: min(440px, calc(100% - 32px)); max-height: min(68vh, 620px); overflow: auto; padding: 12px; border: 1px solid var(--v2-border-border-muted); border-radius: 9px; background: var(--v2-background-bg-base); box-shadow: var(--v2-elevation-floating); }
+.sc-root .sc-action-inbox-count { position: absolute; top: -6px; right: -6px; display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--v2-background-bg-base); border-radius: 999px; color: white; background: var(--v2-state-fg-danger); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-root .sc-action-inbox { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(440px, calc(100vw - 48px)); max-height: min(68vh, 620px); overflow: auto; padding: 12px; border: 1px solid var(--v2-border-border-muted); border-radius: 9px; background: var(--v2-background-bg-base); box-shadow: var(--v2-elevation-floating); }
 .sc-root .sc-action-inbox > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--v2-border-border-muted); }
 .sc-root .sc-action-inbox > header p { margin: 2px 0 0; }
 .sc-root .sc-action-inbox-empty { padding: 20px 8px; text-align: center; }
