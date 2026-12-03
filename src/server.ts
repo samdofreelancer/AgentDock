@@ -24,8 +24,9 @@ const settings = preferences[settingsKey] ??= toolSettings()
 // It still sends every operation through the same Desktop-owned board store.
 const controlKey = Symbol.for("opencode-board.control-api.v1")
 const control = globalThis as typeof globalThis & { [controlKey]?: Promise<void> }
+const startingTasks = new Set<string>()
 
-async function startControlApi() {
+async function startControlApi(ctx: Pick<import("@opencode/plugin").Plugin.Context, "session" | "model" | "event" | "permission" | "location">) {
   if (control[controlKey]) return control[controlKey]
   control[controlKey] = (async () => {
     const directory = join(process.env.APPDATA || join(homedir(), ".config"), "AgentDock")
@@ -50,7 +51,27 @@ async function startControlApi() {
         res.writeHead(401).end(JSON.stringify({ error: "Unauthorized" }))
         return
       }
-      if (req.method !== "POST" || req.url !== "/v1/board") {
+      if (req.method === "GET" && req.url?.startsWith("/v1/session/events?")) {
+        const sessionID = new URL(req.url, "http://127.0.0.1").searchParams.get("session_id")
+        if (!sessionID || sessionID.length > 256) { res.writeHead(400).end(JSON.stringify({ error: "Invalid session_id" })); return }
+        res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" })
+        res.write(": connected\n\n")
+        const abort = new AbortController()
+        res.on("close", () => abort.abort())
+        try {
+          const types = ["session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted", "session.text.started", "session.text.delta", "session.text.ended", "session.reasoning.delta", "session.tool.called", "session.tool.progress", "session.tool.success", "session.tool.failed", "session.idle", "permission.asked", "permission.replied", "form.created", "form.replied", "form.cancelled"] as const
+          for await (const event of ctx.event.subscribe({ types, signal: abort.signal, onActivity: () => { if (!res.destroyed) res.write(": keepalive\n\n") } })) {
+            const data = (event as { data?: { sessionID?: string } }).data
+            if (data?.sessionID !== sessionID) continue
+            res.write(`data: ${JSON.stringify(event)}\n\n`)
+            if (res.destroyed || abort.signal.aborted) break
+          }
+        } catch (error) {
+          if (!abort.signal.aborted) console.error("AgentDock session event stream failed", error)
+        } finally { if (!res.destroyed) res.end() }
+        return
+      }
+      if (req.method !== "POST" || !["/v1/board", "/v1/task/start", "/v1/session", "/v1/session/models", "/v1/session/prompt", "/v1/session/permissions", "/v1/session/permission/reply"].includes(req.url ?? "")) {
         res.writeHead(404).end(JSON.stringify({ error: "Not found" }))
         return
       }
@@ -58,13 +79,87 @@ async function startControlApi() {
         let body = ""
         for await (const chunk of req) {
           body += chunk
-          if (body.length > 64 * 1024) throw new Error("Request body too large")
+          if (body.length > 256 * 1024) throw new Error("Request body too large")
         }
         const payload = JSON.parse(body) as { operation?: string; input?: Record<string, unknown> }
+        if (req.url === "/v1/session/models") {
+          const requestedDirectory = payload.input?.directory
+          if (requestedDirectory !== undefined && (typeof requestedDirectory !== "string" || requestedDirectory.length > 4096)) throw new Error("Invalid directory")
+          const directory = typeof requestedDirectory === "string" && requestedDirectory.trim() ? requestedDirectory : ctx.location.directory
+          const result = await ctx.model.list({ location: { directory }, types: ["chat"] })
+          res.writeHead(200).end(JSON.stringify({ models: result.data }))
+          return
+        }
+        if (req.url === "/v1/task/start") {
+          const taskID = payload.input?.task_id
+          const model = payload.input?.model as { id?: unknown; providerID?: unknown; variant?: unknown } | undefined
+          if (typeof taskID !== "string" || !taskID.trim() || taskID.length > 256) throw new Error("Invalid task_id")
+          if (!model || typeof model.id !== "string" || !model.id.trim() || typeof model.providerID !== "string" || !model.providerID.trim()) throw new Error("Select a model before starting this task")
+          if (model.variant !== undefined && typeof model.variant !== "string") throw new Error("Invalid model variant")
+          const key = taskID
+          if (startingTasks.has(key)) throw new Error("A session is already being started for this task")
+          startingTasks.add(key)
+          try {
+            const task = await queue.request({ operation: "get", input: { task_id: taskID }, sessionID: "agentdock-control-mcp" }, new AbortController().signal) as any
+            if (task.status !== "open") throw new Error("Only tasks in Open can start a new session")
+            const directory = task.project?.directory ?? ctx.location.directory
+            const serverID = task.project?.server ?? "sidecar"
+            const created = await ctx.session.create({ title: task.title, location: { directory }, model: { id: model.id, providerID: model.providerID, ...(typeof model.variant === "string" ? { variant: model.variant } : {}) } })
+            await queue.request({ operation: "link_session", input: { task_id: taskID, session_id: created.id, server: serverID }, sessionID: "agentdock-control-mcp" }, new AbortController().signal)
+            const instruction = [`Work on board task "${task.title}" (task_id: ${taskID}). Mark checkboxes as you complete.`, task.description].filter(Boolean).join("\n\n")
+            await ctx.session.prompt({ sessionID: created.id, text: instruction })
+            await queue.request({ operation: "move", input: { task_id: taskID, column_id: "progress", started_session: true }, sessionID: "agentdock-control-mcp" }, new AbortController().signal)
+            res.writeHead(200).end(JSON.stringify({ accepted: true, task_id: taskID, session_id: created.id, server: serverID, directory }))
+          } finally { startingTasks.delete(key) }
+          return
+        }
+        if (req.url === "/v1/session/permissions") {
+          const sessionID = payload.input?.session_id
+          if (typeof sessionID !== "string" || !sessionID.trim() || sessionID.length > 256) throw new Error("Invalid session_id")
+          const result = await ctx.permission.list({ sessionID })
+          res.writeHead(200).end(JSON.stringify({ permissions: result }))
+          return
+        }
+        if (req.url === "/v1/session/permission/reply") {
+          const sessionID = payload.input?.session_id
+          const requestID = payload.input?.request_id
+          const decision = payload.input?.decision
+          if (typeof sessionID !== "string" || !sessionID.trim() || sessionID.length > 256) throw new Error("Invalid session_id")
+          if (typeof requestID !== "string" || !requestID.trim() || requestID.length > 256) throw new Error("Invalid request_id")
+          if (decision !== "once" && decision !== "always" && decision !== "reject") throw new Error("Invalid permission decision")
+          await ctx.permission.reply({ sessionID, requestID, decision })
+          res.writeHead(200).end(JSON.stringify({ replied: true }))
+          return
+        }
+        if (req.url === "/v1/session/prompt") {
+          const sessionID = payload.input?.session_id
+          const text = payload.input?.text
+          const providerID = payload.input?.provider_id
+          const modelID = payload.input?.model_id
+          if (typeof sessionID !== "string" || !sessionID.trim() || sessionID.length > 256) throw new Error("Invalid session_id")
+          if (typeof text !== "string" || !text.trim() || text.length > 128 * 1024) throw new Error("Invalid prompt text")
+          if (typeof providerID !== "string" || !providerID.trim() || typeof modelID !== "string" || !modelID.trim()) throw new Error("A provider and model are required")
+          await ctx.session.switchModel({ sessionID, model: { providerID, id: modelID } })
+          res.writeHead(202).end(JSON.stringify({ accepted: true }))
+          void ctx.session.prompt({ sessionID, text }).catch((error) => console.error("AgentDock web prompt failed", error))
+          return
+        }
+        if (req.url === "/v1/session") {
+          const sessionID = payload.input?.session_id
+          if (typeof sessionID !== "string" || !sessionID.trim() || sessionID.length > 256) throw new Error("Invalid session_id")
+          const [detail, messages] = await Promise.all([
+            ctx.session.get({ sessionID }),
+            ctx.session.context({ sessionID }),
+          ])
+          res.writeHead(200).end(JSON.stringify({ session: detail, messages }))
+          return
+        }
         const operation = payload.operation
         if (!operation || !Object.hasOwn(toolSchemas, operation)) throw new Error("Unsupported operation")
         if (operation === "request_event") throw new Error("Host request events are internal and cannot be invoked through the Control API")
-        if (!["list", "get"].includes(operation) && process.env.AGENTDOCK_CONTROL_ALLOW_WRITES !== "true") {
+        // Creating tasks is a first-class Web App workflow. Keep other mutations
+        // opt-in until their individual UX and safety controls are available.
+        if (!["list", "get", "create"].includes(operation) && process.env.AGENTDOCK_CONTROL_ALLOW_WRITES !== "true") {
           res.writeHead(403).end(JSON.stringify({ error: "Writes are disabled. Set AGENTDOCK_CONTROL_ALLOW_WRITES=true to enable mutations." }))
           return
         }
@@ -100,7 +195,7 @@ export default Plugin.define({
   id: "opencode-board",
   async setup(ctx) {
     await settings.load(ctx.storage)
-    await startControlApi()
+    await startControlApi(ctx)
     await ctx.rpc.register(BoardBridge, {
       poll: async (input) => {
         const { clientID, toolsEnabled } = input as { clientID: string; toolsEnabled?: boolean }

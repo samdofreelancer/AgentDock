@@ -120,11 +120,11 @@ export function applyBoardRequest(board: Board, request: BoardRequest, server: s
     }
   } else if (operation === "move") {
     const status = column(text(input, "column_id") ?? task.status)
-    if (task.status === "open" && status === "progress") throw new Error("Tasks can move from Open to In progress only by starting a new session.")
+    if (task.status === "open" && status === "progress" && input.started_session !== true) throw new Error("Tasks can move from Open to In progress only by starting a new session.")
     const destination = cards.filter((card) => card.id !== id && card.status === status)
     const index = input.position ?? destination.length
     if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 0) throw new Error("position must be a non-negative integer")
-    next = { ...next, cards: moveCard(cards, id, status, index).map((item) => item.id === id && task.status !== status ? markManualTransition(item, status) : item) }
+    next = { ...next, cards: moveCard(cards, id, status, index, { startedSession: input.started_session === true }).map((item) => item.id === id && task.status !== status ? markManualTransition(item, status) : item) }
   } else if (operation === "link_session") {
     if (input.unlink !== undefined && typeof input.unlink !== "boolean") throw new Error("Invalid unlink")
     const sessionID = input.session_id === undefined ? request.sessionID : text(input, "session_id", true)!

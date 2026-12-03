@@ -35,6 +35,8 @@
     "build": "vite build && bun run build:server",
     "build:server": "bun build src/server.ts src/rpc.ts --target=node --external '@opencode/*' --outdir dist",
     "dev": "bun run build:server && vite build --watch",
+    "web:dev": "vite --config vite.web.config.ts --host 127.0.0.1",
+    "web:build": "vite build --config vite.web.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun run build && node --test tests/*.test.mjs",
     "desktop:inspect": "node scripts/desktop-computer-use.mjs",

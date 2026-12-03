@@ -73,6 +73,8 @@ test("move uses zero-based final positions, shifts other cards, and appends when
   board = run(board, "move", { task_id: "b", column_id: "progress" }).board
   assert.deepEqual(ids(board, "progress"), ["b"])
   assert.throws(() => run(board, "move", { task_id: "a", column_id: "progress" }), /only by starting a new session/)
+  const started = run(original, "move", { task_id: "a", column_id: "progress", started_session: true }).board
+  assert.deepEqual(ids(started, "progress"), ["a"])
   assert.deepEqual(ids(original, "open"), ["a", "b", "c"])
   for (const position of [-1, 0.5, "0", NaN, Infinity]) assert.throws(() => run(board, "move", { task_id: "a", position }), /position/)
   assert.throws(() => run(board, "move", { task_id: "a", column_id: "missing" }), /Unknown column/)

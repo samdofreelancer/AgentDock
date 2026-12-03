@@ -12,14 +12,14 @@
 .sc-kanban-ui h3:not(:where([data-component="markdown"] *)) { font-size: 12px; font-weight: 500; line-height: 20px; }
 .sc-kanban-ui :is(p, small):not(:where([data-component="markdown"] *)) { color: var(--v2-text-text-muted); opacity: 1; font-size: 12px; line-height: 20px; }
 .sc-kanban-ui .sc-kanban-input { width: 100%; min-width: 0; }
-.sc-root .sc-board-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0; overflow: visible; padding: 2px; }
+.sc-root .sc-board-header { display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0; overflow-x: auto; padding: 2px; }
 .sc-root .sc-board-header > :not(.sc-board-filter) { flex-shrink: 0; }
 .sc-root .sc-board-heading { display: flex; align-items: center; gap: 4px; }
-.sc-root .sc-action-inbox-anchor { position: relative; display: inline-flex; flex-shrink: 0; }
-.sc-root .sc-action-inbox-trigger { position: relative; display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 1px solid var(--v2-border-border-muted); border-radius: 8px; background: var(--v2-background-bg-layer-01); color: var(--v2-text-text-base); cursor: pointer; }
+.sc-root .sc-action-inbox-trigger { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; padding: 5px; border: 1px solid var(--v2-border-border-muted); border-radius: 7px; background: var(--v2-background-bg-layer-01); color: var(--v2-text-text-base); font: inherit; cursor: pointer; }
 .sc-root .sc-action-inbox-trigger[aria-expanded="true"] { border-color: var(--v2-border-border-focus); }
-.sc-root .sc-action-inbox-count { position: absolute; top: -6px; right: -6px; display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--v2-background-bg-base); border-radius: 999px; color: white; background: var(--v2-state-fg-danger); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.sc-root .sc-action-inbox { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(440px, calc(100vw - 48px)); max-height: min(68vh, 620px); overflow: auto; padding: 12px; border: 1px solid var(--v2-border-border-muted); border-radius: 9px; background: var(--v2-background-bg-base); box-shadow: var(--v2-elevation-floating); }
+.sc-root .sc-action-inbox-bell { width: 19px; height: 19px; }
+.sc-root .sc-action-inbox-count { position: absolute; top: -6px; right: -7px; display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--v2-background-bg-base); border-radius: 999px; color: var(--v2-state-fg-danger); background: var(--v2-state-bg-danger); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-root .sc-action-inbox { position: fixed; z-index: 50; width: min(360px, calc(100vw - 24px)); max-height: min(68vh, 620px); overflow: auto; padding: 12px; border: 1px solid var(--v2-border-border-muted); border-radius: 10px; background: var(--v2-background-bg-base); box-shadow: var(--v2-elevation-floating); transform-origin: top right; }
 .sc-root .sc-action-inbox > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--v2-border-border-muted); }
 .sc-root .sc-action-inbox > header p { margin: 2px 0 0; }
 .sc-root .sc-action-inbox-empty { padding: 20px 8px; text-align: center; }
@@ -33,9 +33,8 @@
 .sc-root .sc-action-inbox-item { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .sc-root .sc-action-inbox-item:hover, .sc-root .sc-action-inbox-item:focus-visible { background: var(--v2-background-bg-layer-01); outline: none; }
 .sc-root .sc-action-inbox-type { color: var(--v2-state-fg-danger); font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
-.sc-root .sc-action-inbox-item > strong { font-size: 12px; font-weight: 550; }
-.sc-root .sc-action-inbox-context { color: var(--v2-text-text-muted); font-size: 11px; overflow-wrap: anywhere; }
-.sc-root .sc-action-inbox-item small { color: var(--v2-text-text-faint); font-size: 10px; }
+.sc-root .sc-action-inbox-item > .sc-action-inbox-session-title { width: 100%; overflow: hidden; color: var(--v2-text-text-base); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sc-root .sc-action-inbox-item small { color: var(--v2-text-text-faint); font-size: 10px; font-variant-numeric: tabular-nums; }
 .sc-root .sc-board-header h2 { white-space: nowrap; }
 .sc-root .sc-board-footer { display: flex; justify-content: flex-end; flex-shrink: 0; margin-top: -8px; color: var(--v2-text-text-faint); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .sc-root .sc-board-new { margin-left: auto; }
@@ -145,11 +144,6 @@
 .sc-root .sc-model-picker-list button:hover, .sc-root .sc-model-picker-list button[aria-selected="true"] { background: var(--v2-overlay-simple-overlay-hover); }
 .sc-root .sc-model-picker-list button:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: -2px; }
 .sc-root .sc-model-picker-empty { padding: 12px 10px; color: var(--v2-text-text-faint); text-align: center; }
-.sc-root .sc-workflow-request { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--v2-border-border-muted); border-radius: 6px; background: var(--v2-background-bg-layer-01); }
-.sc-root .sc-task-blocker { display: inline-flex; align-items: center; border-radius: 4px; padding: 2px 6px; color: var(--v2-state-fg-danger); background: color-mix(in srgb, var(--v2-state-fg-danger) 12%, transparent); font-weight: 600; }
-.sc-root .sc-workflow-request > div { min-width: 0; }
-.sc-root .sc-workflow-request strong { font-size: 12px; font-weight: 550; }
-.sc-root .sc-workflow-request small { color: var(--v2-text-text-faint); font-size: 11px; }
 .sc-root .sc-workflow-error { color: var(--v2-state-fg-danger) !important; }
 @container (max-width: 700px) {
   .sc-root .sc-board-workspace[data-mode="split"] .sc-detail-shell { position: absolute; inset: 0; z-index: 2; }

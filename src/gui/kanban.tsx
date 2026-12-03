@@ -1,9 +1,10 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { DragDropProvider, DragOverlay, PointerSensor, useDroppable, type DragDropProviderProps } from "@dnd-kit/solid"
 import { PointerActivationConstraints } from "@dnd-kit/dom"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
 import { usePlugin, type MountedSession } from "@opencode/plugin/gui"
-import { BoardViewSchema, deleteColumn, matchesTask, moveCard, placeColumn, projectKey, projectTitle, taskIsRunning, taskLabels, taskLinks, pendingRequests, pendingRequestInbox, resolveTaskRequest, markManualTransition, type Column, type Status, type Task } from "./kanban-model"
+import { BoardViewSchema, deleteColumn, matchesTask, moveCard, placeColumn, projectKey, projectTitle, taskIsRunning, taskLabels, taskLinks, pendingRequestInbox, markManualTransition, type Column, type Status, type Task } from "./kanban-model"
 import { checklistItems, markdownExcerpt } from "./task-markdown"
 import { TaskDetail } from "./task-detail"
 import { TaskEditor } from "./task-editor"
@@ -36,31 +37,38 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
   const [editor, setEditor] = createSignal<{ existing?: Task; status: Status; scope: ReturnType<typeof board> }>()
   const editing = () => editor()?.scope === board() ? editor() : undefined
   const detailOpen = () => !!editing() || !!selectedTask()
-  const closeDetail = () => { setEditor(undefined); setSelected(undefined); setFocusedRequest(undefined) }
+  const closeDetail = () => { setEditor(undefined); setSelected(undefined) }
   const [inboxOpen, setInboxOpen] = createSignal(false)
-  const [focusedRequest, setFocusedRequest] = createSignal<string>()
-  let inboxAnchor: HTMLDivElement | undefined
-  onMount(() => {
-    const dismissInbox = (event: PointerEvent) => {
-      if (!inboxOpen() || inboxAnchor?.contains(event.target as Node)) return
-      setInboxOpen(false)
-    }
-    const dismissInboxOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && inboxOpen()) setInboxOpen(false)
-    }
-    document.addEventListener("pointerdown", dismissInbox)
-    document.addEventListener("keydown", dismissInboxOnEscape)
+  const [inboxPosition, setInboxPosition] = createSignal({ top: 0, left: 0 })
+  let inboxTrigger: HTMLButtonElement | undefined
+  const positionInbox = () => {
+    if (!inboxTrigger) return
+    const rect = inboxTrigger.getBoundingClientRect()
+    const width = Math.min(360, window.innerWidth - 24)
+    setInboxPosition({ top: rect.bottom + 8, left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) })
+  }
+  createEffect(() => {
+    if (!inboxOpen()) return
+    positionInbox()
+    const reposition = () => positionInbox()
+    window.addEventListener("resize", reposition)
+    window.addEventListener("scroll", reposition, true)
     onCleanup(() => {
-      document.removeEventListener("pointerdown", dismissInbox)
-      document.removeEventListener("keydown", dismissInboxOnEscape)
+      window.removeEventListener("resize", reposition)
+      window.removeEventListener("scroll", reposition, true)
     })
   })
   const inboxGroups = () => pendingRequestInbox(cards())
   const inboxCount = () => inboxGroups().reduce((total, group) => total + group.sessions.reduce((count, session) => count + session.requests.length, 0), 0)
-  const openInboxRequest = (taskID: string, requestID: string) => {
-    setEditor(undefined)
-    setSelected({ id: taskID, scope: board() })
-    setFocusedRequest(requestID)
+  const sessionTitle = (serverID: string, sessionID: string) =>
+    ctx.servers.get(serverID)?.data.session.list().find((item) => item.id === sessionID)?.title || `Session ${sessionID}`
+  const openInboxSession = (task: Task, sessionID: string) => {
+    const link = taskLinks(task, props.session.server.id).find((item) => item.id === sessionID)
+    if (!link) {
+      ctx.toast.show({ title: "Session is not linked", description: "Link this session to the task before opening it from Action Required.", variant: "error" })
+      return
+    }
+    ctx.tabs.open({ server: link.server, id: link.id }, { focus: true })
     setInboxOpen(false)
   }
   const [label, setLabel] = createSignal("")
@@ -250,34 +258,13 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
         <ui.Tooltip value="Rename board"><ui.IconButton icon="edit" label="Rename board" variant="ghost" size="small" onClick={renameBoard} disabled={!board().ready()} /></ui.Tooltip>
         <ui.Tooltip value="Board settings"><ui.IconButton icon="settings-gear" label="Board settings" variant="ghost" size="small" onClick={props.openSettings} /></ui.Tooltip>
       </div>
-      <div ref={inboxAnchor} class="sc-action-inbox-anchor">
-        <button type="button" class="sc-action-inbox-trigger" aria-label={`Action Required inbox, ${inboxCount()} pending`} title="Action Required inbox" aria-expanded={inboxOpen()} aria-controls="sc-action-inbox" onClick={() => setInboxOpen((open) => !open)}>
-          <svg class="sc-action-inbox-bell" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-            <path d="M10 21h4" />
-          </svg>
-          <span class="sc-action-inbox-count">{inboxCount()}</span>
-        </button>
-        <Show when={inboxOpen()}>
-          <section id="sc-action-inbox" class="sc-action-inbox" aria-label="Action Required inbox">
-            <header><div><h3>Action Required</h3><p>{inboxCount()} pending {inboxCount() === 1 ? "request" : "requests"}</p></div><ui.IconButton icon="close" label="Close Action Required inbox" variant="ghost" size="small" onClick={() => setInboxOpen(false)} /></header>
-            <Show when={inboxGroups().length} fallback={<p class="sc-action-inbox-empty">You're all caught up. No pending human requests.</p>}>
-              <For each={inboxGroups()}>{(group) => <section class="sc-action-inbox-task">
-                <div class="sc-action-inbox-task-heading"><strong>{group.task.title}</strong><span>{group.sessions.reduce((count, session) => count + session.requests.length, 0)}</span></div>
-                <For each={group.sessions}>{(session) => <div class="sc-action-inbox-session">
-                  <div class="sc-action-inbox-session-heading">Session {session.sessionID}</div>
-                  <For each={session.requests}>{(request) => <button type="button" class="sc-action-inbox-item" onClick={() => openInboxRequest(group.task.id, request.id)}>
-                    <span class="sc-action-inbox-type">{request.type === "permission" ? "Permission" : "Decision"}</span>
-                    <strong>{request.title}</strong>
-                    <span class="sc-action-inbox-context">{request.context || "No additional context"}</span>
-                    <small>{new Date(request.createdAt).toLocaleString()}</small>
-                  </button>}</For>
-                </div>}</For>
-              </section>}</For>
-            </Show>
-          </section>
-        </Show>
-      </div>
+      <button ref={(element) => { inboxTrigger = element }} type="button" class="sc-action-inbox-trigger" aria-label="Action Required inbox" title="Action Required" aria-expanded={inboxOpen()} aria-controls="sc-action-inbox" onClick={() => setInboxOpen((open) => !open)}>
+        <svg class="sc-action-inbox-bell" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </svg>
+        <span class="sc-action-inbox-count">{inboxCount()}</span>
+      </button>
       <div class="sc-board-filter"><ui.TextInput class="sc-kanban-input" label="Filter tasks" type="search" placeholder="Search tasks…" value={filter()} onInput={setFilter} disabled={!!dragging()} /></div>
       <ui.Menu label={label() || "All labels"} trigger="button" disabled={!!dragging()} items={[{ label: "All labels", onSelect: () => setLabel("") }, ...labels().map((name) => ({ label: name, onSelect: () => setLabel(name) }))]} />
       <ui.Menu label={projectFilter() === "none" ? "No project" : projectTitle(projects().find((item) => projectKey(item) === projectFilter()) ?? { server: "", directory: "All projects" })} trigger="button" disabled={!!dragging()} items={[
@@ -293,6 +280,26 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
       <span class="sc-board-new"><ui.Button variant="contrast" icon="plus" disabled={!board().ready()} onClick={() => edit()}>New task</ui.Button></span>
       <ui.Tooltip value="New column"><ui.IconButton icon="grid-plus" label="New column" disabled={!board().ready()} variant="ghost" onClick={() => editColumn()} /></ui.Tooltip>
     </header>
+    <Show when={inboxOpen()}>
+      <Portal>
+        <div class="sc-root sc-kanban-ui">
+          <section id="sc-action-inbox" class="sc-action-inbox" aria-label="Action Required inbox" style={{ top: `${inboxPosition().top}px`, left: `${inboxPosition().left}px` }}>
+            <header><div><h3>Action Required</h3><p>{inboxCount()} pending {inboxCount() === 1 ? "action" : "actions"}</p></div><ui.IconButton icon="close" label="Close Action Required inbox" variant="ghost" size="small" onClick={() => setInboxOpen(false)} /></header>
+            <Show when={inboxGroups().length} fallback={<p class="sc-action-inbox-empty">You're all caught up. No pending actions.</p>}>
+              <For each={inboxGroups()}>{(group) => <section class="sc-action-inbox-task">
+                <For each={group.sessions}>{(session) => <div class="sc-action-inbox-session">
+                  <For each={session.requests}>{(request) => <button type="button" class="sc-action-inbox-item" onClick={() => openInboxSession(group.task, session.sessionID)}>
+                    <strong class="sc-action-inbox-session-title">{sessionTitle(taskLinks(group.task, props.session.server.id).find((link) => link.id === session.sessionID)?.server ?? props.session.server.id, session.sessionID)}</strong>
+                    <span class="sc-action-inbox-type">{request.type === "permission" ? "Permission" : "Decision"}</span>
+                    <small>Waiting {formatRequestAge(request.createdAt)}</small>
+                  </button>}</For>
+                </div>}</For>
+              </section>}</For>
+            </Show>
+          </section>
+        </div>
+      </Portal>
+    </Show>
     <Show when={board().ready()} fallback={<ui.Loader />}>
       <Show when={board()} keyed>{(scope) => {
         onCleanup(() => { dragBoard = undefined; suppressClickUntil = 0; setDragging(undefined); setLanding(undefined); setDraggingColumn(undefined); setColumnIndex(undefined) })
@@ -349,9 +356,8 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
         <ResizableDetail mode={view().value?.mode ?? "overlay"}
           width={view().value?.mode === "split" ? view().value?.splitWidth ?? 380 : view().value?.overlayWidth ?? 460}
           saveWidth={(width) => view().update((draft) => { if (draft.mode === "split") draft.splitWidth = width; else draft.overlayWidth = width })}>
-        <Show when={editing()} keyed fallback={<Show when={selectedTask()}>{(task) => <TaskDetail task={task()} session={props.session} columns={columns()} focusRequestID={focusedRequest()}
+        <Show when={editing()} keyed fallback={<Show when={selectedTask()}>{(task) => <TaskDetail task={task()} session={props.session} columns={columns()}
           close={closeDetail} edit={() => edit(task())} remove={() => { void remove(task()) }} move={(status) => move(task().id, status)} start={(model) => props.start(task(), model)}
-          resolveRequest={(requestID) => board().update((draft) => { draft.cards = resolveTaskRequest(draft.cards, task().id, requestID); const current = draft.cards.find((card) => card.id === task().id); if (current) current.updatedAt = Date.now() })}
           update={(fields) => board().update((draft) => { const current = draft.cards.find((card) => card.id === task().id); if (current) Object.assign(current, fields, { updatedAt: Date.now() }) })} />
         }</Show>}>{(state) => <section class="sc-task-detail" aria-label={state.existing ? "Edit task" : "New task"} onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); setEditor(undefined) } }}>
           <header class="sc-detail-toolbar"><span>{state.existing ? "Edit task" : "New task"}</span><ui.IconButton icon="close" label="Close task editor" variant="ghost" onClick={closeDetail} /></header>
@@ -394,6 +400,16 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
     }} />}</Show>
     <footer class="sc-board-footer" aria-label={`Board version ${version}`}>v{version}</footer>
   </div>
+}
+
+function formatRequestAge(createdAt: number): string {
+  const minutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60_000))
+  if (minutes < 1) return "less than a minute"
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${minutes % 60}m`
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h`
 }
 
 function DropColumn(props: { status: Status; index: number; disabled: boolean; active: boolean; collapsed: boolean; children: (handleRef: (element: Element) => void) => JSX.Element }) {
@@ -457,7 +473,6 @@ function TaskSummary(props: { card: Task }) {
     <Show when={excerpt()}><span class="sc-task-excerpt">{excerpt()}</span></Show>
     <span class="sc-card-footer"><span class="sc-task-labels"><For each={labels().slice(0, 2)}>{(label) => <span>{label}</span>}</For><Show when={labels().length > 2}><span title={labels().slice(2).join(", ")}>+{labels().length - 2}</span></Show></span>
       <span class="sc-card-meta"><Show when={items().length}><span title="Checklist progress"><ui.Icon name="checklist" size="small" />{items().filter((item) => item.checked).length}/{items().length}</span></Show>
-        <Show when={pendingRequests(props.card).length}><span class="sc-task-blocker" title={`${pendingRequests(props.card).length} pending human request${pendingRequests(props.card).length === 1 ? "" : "s"}`}>Action Required · {pendingRequests(props.card).length}</span></Show>
         <Show when={props.card.githubPR}><span title={`GitHub PR #${props.card.githubPR!.number}`}>PR</span></Show>
         <Show when={taskLinks(props.card, "").length}>{(count) => <span title={`${count()} linked ${count() === 1 ? "session" : "sessions"}`} aria-label={`${count()} linked ${count() === 1 ? "session" : "sessions"}`}><ui.Icon name="link" size="small" />{count()}</span>}</Show>
         <Show when={props.card.updatedAt}><time title={new Date(props.card.updatedAt!).toLocaleString()}>{new Date(props.card.updatedAt!).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time></Show>

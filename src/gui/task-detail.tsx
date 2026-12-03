@@ -1,16 +1,14 @@
 import { For, Show, createSignal, onCleanup, onMount } from "solid-js"
 import { usePlugin, type MountedSession } from "@opencode/plugin/gui"
-import { projectTitle, taskLabels, taskLinks, pendingRequests, latestReviews, parseGitHubPRUrl, type Column, type Status, type Task, type SessionLink } from "./kanban-model"
+import { projectTitle, taskLabels, taskLinks, latestReviews, parseGitHubPRUrl, type Column, type Status, type Task, type SessionLink } from "./kanban-model"
 import { TaskMarkdown } from "./task-markdown-view"
 import { openBoardBesideSession } from "./start-session"
 import type { SessionModel } from "../session-model"
 
 export function TaskDetail(props: {
   task: Task; session: MountedSession; columns: readonly Column[]
-  focusRequestID?: string
   close(): void; edit(): void; remove(): void; move(status: Status): void; start(model?: SessionModel): Promise<void>
   update(fields: Partial<Pick<Task, "description" | "session" | "sessions" | "links" | "githubPR" | "githubSync">>): void
-  resolveRequest(id: string): void
 }) {
   const ctx = usePlugin()
   const ui = ctx.ui
@@ -34,10 +32,6 @@ export function TaskDetail(props: {
   let element: HTMLElement | undefined
   onMount(() => {
     element?.focus()
-    if (!props.focusRequestID) return
-    const request = [...(element?.querySelectorAll<HTMLElement>("[data-request-id]") ?? [])].find((item) => item.dataset.requestId === props.focusRequestID)
-    request?.scrollIntoView({ block: "center" })
-    request?.focus()
   })
   onMount(() => {
     let active = true
@@ -81,19 +75,6 @@ export function TaskDetail(props: {
           <Show when={props.task.updatedAt}><time dateTime={new Date(props.task.updatedAt!).toISOString()} title={new Date(props.task.updatedAt!).toLocaleString()}>Updated {new Date(props.task.updatedAt!).toLocaleDateString()}</time></Show>
         </div>
       </div>
-      <section class="sc-detail-section"><h3>Human requests</h3>
-        <Show when={pendingRequests(props.task).length} fallback={<p>No pending Permission or Decision requests.</p>}>
-          <For each={pendingRequests(props.task)}>{(request) => <div class="sc-workflow-request" data-request-id={request.id} tabIndex={-1}>
-            <div><strong>{request.type === "permission" ? "Permission" : "Decision"}: {request.title}</strong><p>{request.context || "No additional context"}</p><small>Session {request.sessionID}</small></div>
-            <Show when={request.source === "host"} fallback={<ui.Button size="small" onClick={() => props.resolveRequest(request.id)}>Mark resolved</ui.Button>}>
-              <ui.Button size="small" disabled={!taskLinks(props.task, props.session.server.id).some((link) => link.id === request.sessionID)} onClick={() => {
-                const link = taskLinks(props.task, props.session.server.id).find((item) => item.id === request.sessionID)
-                if (link) void openBoardBesideSession(ctx, link.server, link.id)
-              }}>Open session to respond</ui.Button>
-            </Show>
-          </div>}</For>
-        </Show>
-      </section>
       <section class="sc-detail-section"><h3>GitHub pull request</h3>
         <Show when={props.task.githubPR} fallback={<p>Link one primary GitHub PR to synchronize review and merge status.</p>}>
           <a href={props.task.githubPR!.url} target="_blank" rel="noreferrer">{props.task.githubPR!.owner}/{props.task.githubPR!.repo} #{props.task.githubPR!.number}</a>
